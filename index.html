@@ -466,14 +466,14 @@ footer .wrap{display:grid;gap:26px}
       <div class="band-head">
         <p class="eyebrow" data-i18n="ev.eyebrow">Benchmark evidence</p>
         <h2 data-i18n="ev.h2">Claims come with runs behind them.</h2>
-        <p class="lead" data-i18n="ev.lead">Five public CosMx datasets are bundled as demo runs, covering 1K, 6K and WTx panels, single samples and a 10-sample integration. Reports keep the failed gates visible instead of smoothing them away.</p>
+        <p class="lead" data-i18n="ev.lead">Benchmark evaluations span five public CosMx datasets — 1K, 6K and WTx panels, single samples and a 10-sample integration — plus a low-quality audit case. Reports keep the failed gates visible instead of smoothing them away.</p>
       </div>
       <div class="table-wrap">
         <div class="table-scroll">
           <table>
             <thead>
               <tr>
-                <th data-i18n="tb.ds">Demo run</th>
+                <th data-i18n="tb.ds">Benchmark run</th>
                 <th data-i18n="tb.tissue">Tissue · panel</th>
                 <th data-i18n="tb.cells">Cells analysed</th>
                 <th data-i18n="tb.verdict">Verdict</th>
@@ -519,7 +519,7 @@ footer .wrap{display:grid;gap:26px}
             </tbody>
           </table>
         </div>
-        <div class="table-foot" data-i18n="tb.foot">Numbers come from the bundled reports at their recorded parameters. WITH_CAVEATS means an analysis completed with a named gate recorded — not a failed run.</div>
+        <div class="table-foot" data-i18n="tb.foot">Numbers come from each run's recorded report at its stated parameters. WITH_CAVEATS means an analysis completed with a named gate recorded — not a failed run.</div>
       </div>
       <ul class="evidence-list">
         <li data-i18n="ev.b1"><strong>Blinded re-run from a fresh state:</strong> verdict, 7/7 gates and 11-lineage composition reproduced identically (5,910 cells).</li>
@@ -535,7 +535,7 @@ footer .wrap{display:grid;gap:26px}
       <div class="band-head">
         <p class="eyebrow" data-i18n="dl.eyebrow">Download</p>
         <h2 data-i18n="dl.h2">MxScope 1.0.0</h2>
-        <p class="lead" data-i18n="dl.lead">The installer and Linux package include the application, five bundled benchmark runs, protein jobs and a same-slide RNA × protein joint analysis. No account or network connection is required.</p>
+        <p class="lead" data-i18n="dl.lead">The installer and Linux package include the application, five bundled runs, protein jobs and a same-slide RNA × protein joint analysis. No account or network connection is required.</p>
       </div>
       <div class="dl-grid">
         <article class="dl-card primary">
@@ -748,12 +748,12 @@ footer .wrap{display:grid;gap:26px}
 
     "ev.eyebrow": {en:"Benchmark evidence", zh:"基准证据"},
     "ev.h2": {en:"Claims come with runs behind them.", zh:"每条结论，都有运行结果支撑。"},
-    "ev.lead": {en:"Five public CosMx datasets are bundled as demo runs, covering 1K, 6K and WTx panels, single samples and a 10-sample integration. Reports keep the failed gates visible instead of smoothing them away.", zh:"演示内置五套公开 CosMx 数据集，覆盖 1K、6K 与 WTx 面板、单样本以及 10 样本整合。报告保留未通过的闸门，不把问题抹平。"},
+    "ev.lead": {en:"Benchmark evaluations span five public CosMx datasets — 1K, 6K and WTx panels, single samples and a 10-sample integration — plus a low-quality audit case. Reports keep the failed gates visible instead of smoothing them away.", zh:"基准评估覆盖五套公开 CosMx 数据集——1K、6K 与 WTx 面板、单样本以及 10 样本整合——另含一个低质量审计样本。报告保留未通过的闸门，不把问题抹平。"},
     "ev.b1": {en:"<strong>Blinded re-run from a fresh state:</strong> verdict, 7/7 gates and 11-lineage composition reproduced identically (5,910 cells).", zh:"<strong>独立状态盲态复现：</strong>判定、7/7 闸门与 11 个谱系构成逐项一致（5,910 个细胞）。"},
     "ev.b2": {en:"<strong>Threshold sensitivity is disclosed:</strong> rerunning 1K data at min_counts 50 left the verdict level unchanged while lineage proportions moved; proportions are reported as directional.", zh:"<strong>阈值敏感性如实披露：</strong>1K 数据改用 min_counts 50 重跑后判定级别不变、谱系占比发生漂移；占比仅作方向性参考。"},
     "ev.b3": {en:"<strong>Stability is evaluated on full populations:</strong> structural flips are listed as named events; QC-axis drift is disclosed separately.", zh:"<strong>稳定性在全量细胞上评估：</strong>结构性翻转作为具名事件列出；QC 轴漂移单独披露。"},
 
-    "tb.ds": {en:"Demo run", zh:"演示任务"},
+    "tb.ds": {en:"Benchmark run", zh:"基准任务"},
     "tb.tissue": {en:"Tissue · panel", zh:"组织 · 面板"},
     "tb.cells": {en:"Cells analysed", zh:"分析细胞数"},
     "tb.verdict": {en:"Verdict", zh:"判定"},
@@ -769,11 +769,11 @@ footer .wrap{display:grid;gap:26px}
     "tb.r4.v": {en:"WITH_CAVEATS", zh:"WITH_CAVEATS"},
     "tb.r5.tissue": {en:"Human lymph node · 6K", zh:"人淋巴结 · 6K"},
     "tb.r5.v": {en:"WITH_CAVEATS", zh:"WITH_CAVEATS"},
-    "tb.foot": {en:"Numbers come from the bundled reports at their recorded parameters. WITH_CAVEATS means an analysis completed with a named gate recorded — not a failed run.", zh:"数字取自各演示任务在其记录参数下的报告。WITH_CAVEATS 表示分析已完成并记录了具名闸门，不等于运行失败。"},
+    "tb.foot": {en:"Numbers come from the bundled reports at their recorded parameters. WITH_CAVEATS means an analysis completed with a named gate recorded — not a failed run.", zh:"数字取自各任务在其记录参数下的报告。WITH_CAVEATS 表示分析已完成并记录了具名闸门，不等于运行失败。"},
 
     "dl.eyebrow": {en:"Download", zh:"下载"},
     "dl.h2": {en:"MxScope 1.0.0", zh:"MxScope 1.0.0"},
-    "dl.lead": {en:"The installer and Linux package include the application, five bundled benchmark runs, protein jobs and a same-slide RNA × protein joint analysis. No account or network connection is required.", zh:"安装包与 Linux 包含完整程序、五套内置基准任务、蛋白任务以及同片配对的 RNA × 蛋白联合分析。不需要账号，不需要联网。"},
+    "dl.lead": {en:"The installer and Linux package include the application, five bundled runs, protein jobs and a same-slide RNA × protein joint analysis. No account or network connection is required.", zh:"安装包与 Linux 包含完整程序、五套内置任务、蛋白任务以及同片配对的 RNA × 蛋白联合分析。不需要账号，不需要联网。"},
     "dl.win.tag": {en:"Recommended · Windows", zh:"推荐 · Windows"},
     "dl.win.h": {en:"Windows installer", zh:"Windows 安装包"},
     "dl.win.p": {en:"Choose Full local analysis edition or Demo edition during setup. Installer interface in English and Simplified Chinese; offline activation inside the page.", zh:"安装时可选「完整本地分析版」或「演示版」。安装界面中英文可选；授权在页面内离线申请与激活。"},
