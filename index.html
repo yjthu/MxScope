@@ -157,6 +157,7 @@ h3{font-size:19px;font-weight:700;color:var(--ink);letter-spacing:-.01em}
 /* showcase */
 .shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
 .shot{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.tour{grid-column:1/-1;max-width:1040px;margin:0 auto 6px;width:100%}
 .shot .bar{display:flex;align-items:center;gap:8px;padding:9px 14px;border-bottom:1px solid var(--line-2);background:#fafbfe;font-size:12px;color:var(--muted);font-family:var(--mono)}
 .shot .bar i{width:8px;height:8px;border-radius:50%;background:#d7dce8}
 .shot img{width:100%;height:auto;display:block;background:#fff}
@@ -445,6 +446,11 @@ footer .wrap{display:grid;gap:26px}
         <p class="eyebrow" data-i18n="shots.eyebrow">Inside the workbench</p>
         <h2 data-i18n="shots.h2">The facts stay the same on screen, in the report and in the export.</h2>
       </div>
+      <figure class="shot tour" style="margin:0 auto 22px">
+        <div class="bar"><i></i><span data-i18n="tour.bar">Product tour · 19 s loop</span></div>
+        <img data-en-src="assets/demo_tour_en.gif" data-zh-src="assets/demo_tour_zh.gif" src="assets/demo_tour_en.gif" loading="lazy" width="1000" height="625" data-en-alt="MxScope product tour: sample intake, 13-stage pipeline, 14 extension modules, targeted protein analysis, same-cell RNA–protein pairing, guarded agent chat and scoped verdicts" data-zh-alt="MxScope 产品导览：样本载入、13 阶段流程、14 个扩展分析模块、靶向蛋白分析、RNA × 蛋白同细胞配对、受控智能体对话与分级判定" alt="MxScope product tour">
+        <figcaption class="cap"><strong data-i18n="tour.h">See the complete workbench in motion</strong><span data-i18n="tour.p">A looping walkthrough of the real interface: load CosMx samples, run the 13-stage pipeline, open the 14 extension modules, analyse a 64-plex protein panel, pair RNA with protein in the same cells, consult the guarded agent and read the scoped verdict. The Chinese tour uses the Chinese UI and the English tour the English UI.</span></figcaption>
+      </figure>
       <div class="shots">
         <figure class="shot" style="margin:0">
           <div class="bar"><i></i><span>Runs &amp; Results</span></div>
@@ -746,6 +752,9 @@ footer .wrap{display:grid;gap:26px}
     "shots.2.h": {en:"Offline HTML report", zh:"离线 HTML 报告"},
     "shots.2.p": {en:"Verdict first, then definitions, evidence and caveats. Figures are embedded, so a single file opens anywhere without a server.", zh:"先给判定，再给定义、证据与边界说明。图片内嵌在单个文件里，不需要服务器，随处可打开。"},
 
+    "tour.bar": {en:"Product tour · 19 s loop", zh:"产品导览 · 19 秒循环"},
+    "tour.h": {en:"See the complete workbench in motion", zh:"一分钟看懂完整的工作台"},
+    "tour.p": {en:"A looping walkthrough of the real interface: load CosMx samples, run the 13-stage pipeline, open the 14 extension modules, analyse a 64-plex protein panel, pair RNA with protein in the same cells, consult the guarded agent and read the scoped verdict. The Chinese tour uses the Chinese UI and the English tour the English UI.", zh:"真实界面循环演示：载入 CosMx 样本、运行 13 阶段流程、打开 14 个扩展分析模块、分析 64-plex 靶向蛋白 panel、查看 RNA × 蛋白同细胞配对、使用受控智能体对话并读取分级判定。中文版对应中文界面，英文版对应英文界面。"},
     "ev.eyebrow": {en:"Benchmark evidence", zh:"基准证据"},
     "ev.h2": {en:"Claims come with runs behind them.", zh:"每条结论，都有运行结果支撑。"},
     "ev.lead": {en:"Benchmark evaluations span five public CosMx datasets — 1K, 6K and WTx panels, single samples and a 10-sample integration — plus a low-quality audit case. Reports keep the failed gates visible instead of smoothing them away.", zh:"基准评估覆盖五套公开 CosMx 数据集——1K、6K 与 WTx 面板、单样本以及 10 样本整合——另含一个低质量审计样本。报告保留未通过的闸门，不把问题抹平。"},
