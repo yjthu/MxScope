@@ -549,7 +549,7 @@ footer .wrap{display:grid;gap:26px}
           <div class="dl-file">MxScope-Setup-1.0.0.exe</div>
           <h3 data-i18n="dl.win.h">Windows installer</h3>
           <p data-i18n="dl.win.p">Choose Full local analysis edition or Demo edition during setup. Installer interface in English and Simplified Chinese; offline activation inside the page.</p>
-          <div class="dl-meta"><b>464 MB</b><span>·</span><span data-i18n="dl.win.meta">Windows 10 / 11 (64-bit)</span></div>
+          <div class="dl-meta"><b data-asset="MxScope-Setup-1.0.0.exe">463 MB</b><span>·</span><span data-i18n="dl.win.meta">Windows 10 / 11 (64-bit)</span></div>
           <a class="btn btn-violet" href="https://github.com/yjthu/MxScope/releases/download/v1.0.0/MxScope-Setup-1.0.0.exe">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 19h16"/></svg>
             <span data-i18n="dl.win.btn">Download for Windows</span>
@@ -560,7 +560,7 @@ footer .wrap{display:grid;gap:26px}
           <div class="dl-file">mxscope-1.0.0-all.tar.gz</div>
           <h3 data-i18n="dl.linux.h">Linux package</h3>
           <p data-i18n="dl.linux.p">Unpack, run <code>./install.sh --accept-license</code>, then <code>./start.sh</code>. Includes the application, bundled demo runs and install scripts.</p>
-          <div class="dl-meta"><b>246 MB</b><span>·</span><span data-i18n="dl.linux.meta">Linux x86_64</span></div>
+          <div class="dl-meta"><b data-asset="mxscope-1.0.0-all.tar.gz">245 MB</b><span>·</span><span data-i18n="dl.linux.meta">Linux x86_64</span></div>
           <a class="btn btn-outline" href="https://github.com/yjthu/MxScope/releases/download/v1.0.0/mxscope-1.0.0-all.tar.gz">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 19h16"/></svg>
             <span data-i18n="dl.linux.btn">Download for Linux</span>
@@ -571,7 +571,7 @@ footer .wrap{display:grid;gap:26px}
           <div class="dl-file">mxscope-1.0.0-all.zip</div>
           <h3 data-i18n="dl.src.h">Full source archive</h3>
           <p data-i18n="dl.src.p">Complete source tree, demo snapshot and install scripts for Windows and Linux. Also available as a tag on GitHub.</p>
-          <div class="dl-meta"><b>246 MB</b><span>·</span><span data-i18n="dl.src.meta">GPL-3.0-or-later</span></div>
+          <div class="dl-meta"><b data-asset="mxscope-1.0.0-all.zip">246 MB</b><span>·</span><span data-i18n="dl.src.meta">GPL-3.0-or-later</span></div>
           <a class="btn btn-outline" href="https://github.com/yjthu/MxScope/releases/download/v1.0.0/mxscope-1.0.0-all.zip">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 19h16"/></svg>
             <span data-i18n="dl.src.btn">Download source</span>
@@ -582,7 +582,7 @@ footer .wrap{display:grid;gap:26px}
           <div class="dl-file">MxScope-SegPatch-1.0.0.exe</div>
           <h3 data-i18n="dl.seg.h">Segmentation add-on</h3>
           <p data-i18n="dl.seg.p">Adds local re-segmentation to an existing Windows installation: Cellpose runtime and cpsam_v2 weights. Standard analyses do not need it.</p>
-          <div class="dl-meta"><b>1.32 GB</b><span>·</span><span data-i18n="dl.seg.meta">Install over MxScope 1.0.0</span></div>
+          <div class="dl-meta"><b data-asset="MxScope-SegPatch-1.0.0.exe">1.32 GB</b><span>·</span><span data-i18n="dl.seg.meta">Install over MxScope 1.0.0</span></div>
           <a class="btn btn-outline" href="https://github.com/yjthu/MxScope/releases/download/v1.0.0/MxScope-SegPatch-1.0.0.exe">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 19h16"/></svg>
             <span data-i18n="dl.seg.btn">Download add-on</span>
@@ -875,6 +875,31 @@ footer .wrap{display:grid;gap:26px}
     if(qs === 'zh' || qs === 'en') saved = qs;
   }
   if(saved === 'zh') applyLang('zh');
+})();
+</script>
+
+<script>
+/* Download sizes follow the actual GitHub release assets; the static values
+   above are only a fallback when the API is unreachable. */
+(function(){
+  function fmt(n){
+    if(n >= 1e9) return (n / 1e9).toFixed(2) + ' GB';
+    return Math.round(n / 1e6) + ' MB';
+  }
+  var els = document.querySelectorAll('[data-asset]');
+  if(!els.length || !window.fetch) return;
+  fetch('https://api.github.com/repos/yjthu/MxScope/releases/tags/v1.0.0', {headers:{'Accept':'application/vnd.github+json'}})
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(rel){
+      if(!rel || !rel.assets) return;
+      var sizes = {};
+      rel.assets.forEach(function(a){ sizes[a.name] = a.size; });
+      els.forEach(function(el){
+        var n = sizes[el.getAttribute('data-asset')];
+        if(typeof n === 'number' && n > 0) el.textContent = fmt(n);
+      });
+    })
+    .catch(function(){});
 })();
 </script>
 </body>
