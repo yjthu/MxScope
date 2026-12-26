@@ -1,0 +1,75 @@
+# MxScope / CosMx 平台 —— 仓库根忽略规则
+# 只把「源码 + 配置模板 + 文档 + 分析脚本」纳入版本管理；
+# 运行产物、演示数据、安装包、密钥一律不入库。
+
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ---------- 运行产物（随时可重跑） ----------
+platform/runs/
+platform/runs_protein/
+platform/runs_joint/
+platform/data/raw/
+platform/platform.db*
+results/
+verification/
+
+# ---------- 数据（体积大，单独分发） ----------
+data_local/
+data/
+*.h5ad
+*.tif
+*.tiff
+*.czi
+
+# ---------- 安装包（dist/ 只留说明，产物不入库） ----------
+dist/*.zip
+dist/*.tar.gz
+dist/mxscope-*/
+dist/win/*.exe
+# 演示快照由脚本生成，体积几十 MB，不入库（make_demo_snapshot.py 产出）
+dist/demo-snapshot/
+dist/*.zip
+dist/*.tar.gz
+
+# ---------- 本机配置（每台机器不同，绝不入库） ----------
+platform/config/local.yaml
+platform/.env
+**/.env
+platform/config/llm.json
+platform/config/llm.json.tmp
+platform/config/windows.yaml
+platform/config/linux.yaml
+platform/config/report_i18n_cache.json
+platform/config/sources.yaml
+platform/config/license_priv.pem
+platform/config/license.json
+platform/config/license.json.tmp
+platform/runs/trial.json
+deploy/requirements.lock.txt
+
+# ---------- 内部记录（评估日志、一次性批处理脚本、旧前端备份） ----------
+_internal/
+
+# ---------- 日志与临时 ----------
+*.log
+*.bak
+*.orig
+*.tmp
+_*.png
+_*.json
+_*.js
+tmp/
+.trash/
+.workbuddy/
+platform/config/bench.yaml
+platform/config/celltypist_models/*.pkl
+platform/config/benchlocal.yaml

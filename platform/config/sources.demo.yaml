@@ -1,0 +1,52 @@
+# 出厂样本注册表（演示用）。
+#
+# 打包时由 make_release 复制成安装包里的 `config/sources.yaml`：
+# 安装包绝不能带开发机上的真实芯片号 / 上机批次号，所以正式注册表
+# （platform/config/sources.yaml）不入库，这里只放公开演示数据集的条目。
+#
+# 运行期以 SQLite 的 samples 表为准：首次启动、数据库还没有样本时会导入本文件；
+# 之后平台按 SQLite 反向同步 sources.yaml，供远程分析脚本读取。
+#
+# 芯片号说明：Zenodo23928600 是公开演示数据集（Zenodo 记录号），其余为演示占位，
+# 不对应任何真实上机批次。
+samples:
+  kidney_tumor6:
+    chip_id: "Zenodo23928600"
+    sample_id: "kidney_tumor6"
+    tissue: "kidney"
+    organism: "human"
+    segmentation:
+      mode: "provided"
+      source: "Zenodo_export"
+  kidney_tumor14:
+    chip_id: "Zenodo23928600"
+    sample_id: "kidney_tumor14"
+    tissue: "kidney"
+    organism: "human"
+    segmentation:
+      mode: "provided"
+      source: "Zenodo_export"
+  protein_demo:
+    chip_id: "DEMO_CHIP_PROTEIN"
+    sample_id: "protein_demo"
+    tissue: "kidney"
+    organism: "human"
+    segmentation:
+      mode: "provided"
+      source: "AtoMx_export"
+  mouse_colon_cosmx:
+    chip_id: "DEMO_CHIP_MOUSE"
+    sample_id: "mouse_colon"
+    tissue: "colon"
+    organism: "mouse"
+    segmentation:
+      mode: "provided"
+      source: "AtoMx_export"
+  gastric_full:
+    chip_id: "DEMO_CHIP_GASTRIC"
+    sample_id: "gastric"
+    tissue: "stomach"
+    organism: "human"
+    segmentation:
+      mode: "provided"
+      source: "Zenodo_export"

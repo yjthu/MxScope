@@ -1,0 +1,6 @@
+# 可选栈（失败不阻断主流程）
+cellpose
+celltypist
+harmonypy
+liana
+papermill

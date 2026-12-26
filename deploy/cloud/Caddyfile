@@ -1,0 +1,20 @@
+# 反代 + 自动 HTTPS。口令校验在应用层做（COSMX_BASIC_AUTH），这里只负责 TLS。
+#
+# 内网（没有域名）：SITE_ADDRESS=":80" → 直接 http://服务器IP/
+# 公网（有域名）  ：SITE_ADDRESS="demo.example.com" → Caddy 自动申请 Let's Encrypt 证书，
+#                   前提是域名已解析到这台机器，且 80/443 端口放行。
+{$SITE_ADDRESS} {
+	encode gzip
+
+	# 大报告（几 MB 的单文件 HTML）与产物下载
+	reverse_proxy api:8765 {
+		transport http {
+			read_timeout 300s
+		}
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

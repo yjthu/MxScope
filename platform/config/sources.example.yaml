@@ -1,0 +1,22 @@
+# 样本注册表模板（可选）。需要预置样本时，把本文件复制成 sources.yaml 再改。
+#
+# 运行期以 SQLite 的 samples 表为准（界面里扫描文件夹 / 导入 sample sheet / 手工编辑），
+# sources.yaml 只在**首次启动、数据库还没有样本时**导入一次，之后由平台按 SQLite 反向同步，
+# 供远程分析脚本读取。因此它属于本机运行状态，不入版本库。
+#
+# 字段说明：
+#   chip_id     同一次上机 / 同芯片 / 同批试剂共用；整合按 chip_id 校正批次，
+#               而不是按 sample_id（同芯片不同样本的生物学差异不该被当成批次效应抹掉）
+#   sample_id   生物学样本
+#   tissue      组织（kidney / colon / stomach / lung / liver / brain …），留空则不做亚型细分
+#   organism    human / mouse
+#   segmentation.mode  provided（数据自带分割，默认）/ verify（只验证）/ rerun（Cellpose 重跑）
+samples:
+  my_sample_1:
+    chip_id: "RunA"
+    sample_id: "sample_1"
+    tissue: "kidney"
+    organism: "human"
+    segmentation:
+      mode: "provided"
+      source: "AtoMx_export"

@@ -1,0 +1,76 @@
+# Argument whitelist per remote script.
+# Only arguments listed here are passed; others stay in the platform config
+# for reproducibility but are not forwarded to legacy scripts.
+cosmx_integration.py:
+  flags: []
+  values: [method, batch_key, resolution, n_pcs, min_counts,
+           min_genes, max_pct_ctrl, n_hvg, max_cells_per_sample,
+           sample_dirs]
+
+cosmx_reader.py:
+  flags: []
+  # strict_coords 由 Stage.args 反向映射成 --no-strict，不透传
+  values: [chunk_rows]
+
+# 远程 ingest 不认识 --organism（物种只在注释阶段生效），必须过滤
+_remote_cosmx_ingest.py:
+  flags: []
+  values: [source_type, record_id, file_patterns, expected_total_bytes, manifest_out,
+           # h5ad 输入：不拷厂商目录，只写接入契约（报告第 2 章要读）
+           h5ad]
+
+_remote_cosmx_segmentation.py:
+  flags: [compare_with_provided]
+  values: [mode, min_area_um2, max_area_um2]
+
+cosmx_fov_qc.py:
+  flags: []
+  values: [low_threshold]
+
+cosmx_p1_pipeline.py:
+  flags: []
+  values: [min_counts, min_genes, max_pct_ctrl, qc_mode, min_cells, n_pcs, resolution,
+           n_hvg, hvg_min_vars, h5ad]
+
+cosmx_annotate.py:
+  flags: [no_detect_rescue]
+  # organism 不在脚本参数里：注释阶段自己按 panel 基因大小写判物种，
+  # 并写进 annotation_summary.json（平台再读回来）。传 --organism 会直接
+  # 被 argparse 拒绝（unrecognized arguments）。
+  # --tissue/--species 由 Stage.args 从「配置→样本注册表」取值后注入，
+  # 不进白名单（否则会被 section 里的空串覆盖成 --tissue ""）。
+  values: [min_marker_expr, min_markers, min_margin, single_subtype_z,
+           margin_sweep, min_state_z, null_reps, min_marker_detect, min_contrast,
+           spatial_smooth, smooth_min_share,
+           # 自定义 marker 表：空串会被 _flags 跳过，不会传成 --markers ""
+           markers, markers_mode,
+           # 人工声明的期望谱系（存在性核对 → EXPECTED_LINEAGE 闸门）
+           expect_lineages]
+
+cosmx_labeltransfer.py:
+  flags: []
+  values: [model, compartment_only]
+
+# cosmx_adjudicate.py 已补上 --strong-margin / --min-transfer-share：此前这两个
+# 参数只在平台配置里存在、脚本收不到（白名单丢掉），面板上等于两个假开关。
+# 仓库与计算主机两份脚本要对齐；换机器时用 `--help` 核对后再改这里。
+cosmx_adjudicate.py:
+  flags: []
+  values: [min_margin, strong_margin, min_transfer_share]
+
+# 远程用复数形式接收梯度列表（--min-counts 50,90,130），平台侧字段名为
+# *_grid，由 Stage.args 归一化后再走白名单
+cosmx_stability_grid.py:
+  flags: []
+  values: [min_counts, resolutions, min_margin, n_pcs, max_cells,
+           tissue, species, types, n_hvg, hvg_min_vars]
+
+cosmx_evaluator.py:
+  flags: [no_stability]
+  values: [grid_min_counts, grid_resolutions, grid_n_pcs, platform, baselines,
+           low_cut, high_cut, min_counts, n_samples, resolution, stability_rule]
+
+
+cosmx_spatial_neighborhood.py:
+  flags: []
+  values: [radius_um, min_cells_per_fov, n_perm, seed, sample_key]

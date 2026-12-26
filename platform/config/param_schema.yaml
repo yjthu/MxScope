@@ -1,0 +1,529 @@
+# UI-facing parameter schema.
+#
+# 维护原则：只登记「真的会被用到」的参数。远程脚本能接收哪些参数由
+# config/script_args.yaml 白名单决定，白名单以外的键会被 Stage.args 丢掉——
+# 登记了也不会生效，等于给用户一个假开关。
+#
+# 文案原则（2026-12-06）：
+#   1. label / help 写「用户看得懂的话」，不写实现细节（不提内部阶段名或脚本名，
+#      也不写只有开发者才懂的过程性说法）。
+#   2. 每一项都必须有 *_en（label_en / help_en / options[].label_en）——
+#      英文界面直接取这些字段，缺了就会在英文页里漏中文。
+#   3. help 讲清三件事：什么时候生效、改大改小分别会怎样、默认值为什么合适。
+#
+# 注意：本文件一律用多行块写法。单行 {a: ..., help: ..., help_en: ...} 里
+# 只要值含英文逗号就会把 flow 结构切断（YAML 解析直接失败）。
+run:
+  label: 运行设置
+  label_en: Run settings
+  params:
+    - key: purpose
+      label: 分析目的
+      label_en: Analysis goal
+      type: select
+      default: composition
+      options:
+        - {value: composition, label: 描述样本构成, label_en: Describe composition}
+        - {value: differential, label: 比较分组差异, label_en: Compare groups}
+      help: 只记录这次分析的侧重点，写进报告首页，不改变计算流程与判定阈值；真要做组间比较，请用扩展模块里的「样本间差异（pseudobulk）」
+      help_en: Recorded on the report cover only — it changes no computation and no pass threshold. For a real group comparison use the “between-sample difference (pseudobulk)” module
+    - key: confirm_mode
+      label: 运行方式
+      label_en: Run mode
+      type: select
+      default: interactive
+      options:
+        - {value: interactive, label: 逐步确认（每个检查点暂停）, label_en: Step by step (pause at checkpoints)}
+        - {value: auto, label: 一次跑完（不暂停）, label_en: Run through (no pauses)}
+      help: 逐步确认会在关键节点停下来等你看结果；一次跑完中途不停，适合参数已调好的复跑
+      help_en: Step-by-step pauses at key points so you can inspect results; run-through never stops and suits re-runs with settled parameters
+    - key: random_seed
+      label: 随机种子
+      label_en: Random seed
+      type: int
+      default: 0
+      help: 只写进报告，不参与任何计算：同样的数据和参数总是得到同一份结果。改它只会重新生成报告，不会重跑分析
+      help_en: Written into the report only and never used in computation — the same data and parameters always give the same output. Changing it just re-renders the report
+
+ingest:
+  label: 数据接入
+  label_en: Data intake
+  params:
+    - key: source_type
+      label: 数据来源
+      label_en: Data source
+      type: select
+      default: zenodo
+      options:
+        - {value: zenodo, label: Zenodo 公开数据, label_en: Zenodo public data}
+        - {value: local, label: 本地目录, label_en: Local folder}
+      help: 只在本地还没有这份数据、需要下载时起作用；已有数据会自动跳过
+      help_en: Only used when the data is not on disk yet and needs downloading; existing data is skipped automatically
+
+reader:
+  label: 数据读取
+  label_en: Data reading
+  params:
+    - key: strict_coords
+      label: 严格坐标校验
+      label_en: Strict coordinate check
+      type: bool
+      default: true
+      help: 关闭后坐标异常的视野只告警不中止，适合已知存在脏视野的数据
+      help_en: When off, a FOV with bad coordinates only raises a warning instead of stopping the run — useful when you already know some FOVs are dirty
+    - key: chunk_rows
+      label: 每次读取行数
+      label_en: Rows per read
+      type: int
+      default: 200000
+      help: 读取表达矩阵时一次处理多少行；内存紧张时调小
+      help_en: How many rows are read at a time; lower it if memory is tight
+
+qc:
+  label: 质控
+  label_en: Quality control
+  params:
+    - key: mode
+      label: 阈值模式
+      label_en: Threshold mode
+      type: select
+      default: auto
+      options:
+        - {value: auto, label: 自动（留不下细胞时按分布放宽）, label_en: Auto (relax to the sample distribution when nothing survives)}
+        - {value: fixed, label: 严格（按下面的阈值，留不下就报错）, label_en: Fixed (strict cutoffs; fail when nothing survives)}
+      help: 浅测序样本（counts 中位数只有几十）常常一个细胞都过不了固定阈值；自动模式会先按本样本 5% 分位放宽深度阈值，仍不够才动负对照阈值，并把实际生效的阈值写进质控章
+      help_en: Shallow samples often leave zero cells under fixed cutoffs. Auto relaxes the depth cutoffs to the sample's 5th percentile first, only then the negative-control cutoff, and records the effective cutoffs in the QC chapter
+    - key: min_counts
+      label: 最少 counts
+      label_en: Minimum counts
+      type: int
+      default: 100
+      help: 一个细胞检测到的总 counts 低于此值就被剔除（聚类前的质控）
+      help_en: Cells whose total counts fall below this are removed before clustering
+    - key: min_genes
+      label: 最少基因数
+      label_en: Minimum genes
+      type: int
+      default: 20
+      help: 检出的基因数低于此值的细胞被剔除
+      help_en: Cells detecting fewer genes than this are removed
+    - key: max_pct_ctrl
+      label: 负对照占比上限(%)
+      label_en: Max negative-control share (%)
+      type: float
+      default: 5.0
+      help: 负对照探针占比高于此值的细胞被剔除，用于排除背景噪声高的细胞
+      help_en: Cells with a higher share of negative-control probes are removed — this filters out cells dominated by background noise
+    - key: low_threshold
+      label: 低深度视野阈值
+      label_en: Low-depth FOV threshold
+      type: int
+      default: 110
+      help: 只影响视野级统计图：中位 counts 低于此值的视野会被标为「低深度」
+      help_en: Affects FOV-level charts only — FOVs whose median counts fall below this are flagged as low depth
+
+cluster:
+  label: 聚类与 UMAP
+  label_en: Clustering & UMAP
+  params:
+    - key: n_pcs
+      label: 主成分数
+      label_en: Principal components
+      type: int
+      default: 30
+      help: 参与聚类的 PCA 维数。调小更稳、调大保留更多细节，30 适合大多数 CosMx 数据
+      help_en: Number of PCs used for clustering. Smaller is more stable, larger keeps more detail — 30 suits most CosMx data
+    - key: n_hvg
+      label: 高变基因数
+      label_en: Highly variable genes
+      type: int
+      default: 2000
+      help: 只有 6K / 全转录组（WTA）面板才会用它：取表达变异最大的基因做 PCA，避免上万基因的矩阵把内存吃满；1K 面板始终用全部基因，不必改。推荐值：6K 用默认 2000（实测 500/4000 出冲突簇、0 用全基因出混谱告警，2000 最稳）；WTA 用 2000，内存紧张可降到 1000。填 0 表示不筛选（6K/WTA 仅在明确需要时用）
+      help_en: Only used for 6K / whole-transcriptome (WTA) panels, where PCA runs on the most variable genes so an 18k-gene matrix does not exhaust memory; 1K panels always use all genes, no change needed. Suggested values — keep 2000 for 6K (500/4000 produced conflicting clusters and 0 using all genes produced a mixed-lineage warning in testing; 2000 was the clean choice) and 2000 for WTA (1000 if memory is tight). Set 0 to disable filtering (use only when explicitly needed on 6K/WTA)
+    - key: resolution
+      label: 聚类分辨率
+      label_en: Clustering resolution
+      type: float
+      default: 0.8
+      help: 越大簇越细、越容易把同一种细胞拆开。这个参数会明显影响构成结论，报告里会单独评估它的稳定性
+      help_en: Higher values split clusters finer and tend to break one cell type apart. It clearly affects the composition conclusions, so the report evaluates its stability separately
+
+annotate:
+  label: 谱系注释
+  label_en: Lineage annotation
+  params:
+    - key: organism
+      label: 物种
+      label_en: Species
+      type: select
+      default: auto
+      options:
+        - {value: auto, label: 自动判断（按基因名大小写）, label_en: Auto (by gene-name case)}
+        - {value: mouse, label: 小鼠, label_en: Mouse}
+        - {value: human, label: 人, label_en: Human}
+      help: 自动判断会依据基因命名推断物种，再据此选择 marker 集与参考图谱；判错会让整体注释变弱
+      help_en: Auto infers the species from gene-name conventions and then picks the marker set and reference atlas; a wrong guess weakens every annotation
+    - key: min_marker_expr
+      label: marker 最低表达
+      label_en: Minimum marker expression
+      type: float
+      default: 1.0
+      help: 某 marker 的平均表达低于此值就视为无效，不参与打分；调高会淘汰弱信号 marker
+      help_en: A marker averaging below this is treated as unusable and skipped; raising it drops weakly expressed markers
+    - key: min_markers
+      label: 每个类型最少 marker
+      label_en: Minimum markers per type
+      type: int
+      default: 2
+      help: 一个细胞类型可用的 marker 少于这个数时不再参与判别，避免靠单个基因下结论
+      help_en: A cell type with fewer usable markers than this is not called at all — this avoids conclusions based on a single gene
+    - key: min_margin
+      label: 最小判别差距
+      label_en: Minimum score margin
+      type: float
+      default: 0.25
+      help: 第一名与第二名的得分差小于此值就判为「未定类」，宁可留空也不硬分
+      help_en: If the top score barely beats the runner-up, the cell is left unresolved rather than forced into a type
+    - key: margin_sweep
+      label: 阈值敏感度扫描
+      label_en: Margin sensitivity sweep
+      type: text
+      default: "0.15,0.20,0.25,0.30,0.35"
+      help: 用这一组判别差距重新判一次，看结论对阈值有多敏感（只改判定，不重算聚类，几乎不耗时）。报告会给出每个阈值下的谱系占比；占比变化超过 5 个百分点的谱系会被标出来——说明结论卡在阈值边界上，换个数就换结论。留空则不算
+      help_en: Re-decides the labels at each margin in this list to show how sensitive the conclusion is to the threshold (no re-clustering, so it costs almost nothing). The report gives lineage shares per threshold and flags any lineage that moves more than 5 percentage points — those are bounded by the threshold rather than by the data. Leave empty to skip
+    - key: single_subtype_z
+      label: 单一亚型判定阈值(z)
+      label_en: Single-subtype threshold (z)
+      type: float
+      default: 1.0
+      help: 组织的某个细胞类下只有一种亚型能在本 panel 上判出来时（例如 1K 面板里肾脏只有肿瘤上皮判得出来），用这条单侧判据代替「至少要两种亚型竞争」：该亚型的簇内得分高出跨簇平均这么多标准差就命名。调高更保守，设成很大的值等于关掉
+      help_en: When only one subtype of a parent class is measurable on this panel (e.g. on a 1K panel only tumour epithelium is measurable in kidney), this one-sided rule replaces the "at least two competing subtypes" requirement — a cluster is named when its score for that subtype exceeds the cross-cluster mean by this many standard deviations. Raise it to be more conservative; a very large value disables the rule
+    - key: min_state_z
+      label: 状态 marker 阈值(z)
+      label_en: State marker threshold (z)
+      type: float
+      default: 0.5
+      help: 增殖等状态 marker 的 z 分数门槛；只影响状态标签，不改变谱系
+      help_en: z-score cut-off for state markers such as proliferation; it only adds state labels and never changes the lineage
+    - key: null_reps
+      label: 随机对照重复次数
+      label_en: Random-control repeats
+      type: int
+      default: 2
+      help: 用随机 marker 重复几次打分作为对照，判断注释是否真的强于随机；报告里的 margin 对照来自这里
+      help_en: Repeats the scoring with random markers to check that annotation beats chance; the margin comparison in the report comes from this
+    - key: spatial_smooth
+      label: 邻域平滑(k)
+      label_en: Neighbour smoothing (k)
+      type: int
+      default: 0
+      help: 取最近的 k 个邻居（含自身）投票修正细胞标签，只改细胞级标签、不动簇级判定；0 表示关闭。相邻细胞类型混乱时再开
+      help_en: Takes the nearest k neighbours (including the cell itself) to vote on the label; it only adjusts per-cell labels and leaves cluster calls alone. 0 disables it — turn it on when neighbouring labels look noisy
+    - key: smooth_min_share
+      label: 平滑所需多数占比
+      label_en: Majority share for smoothing
+      type: float
+      default: 0.6
+      help: 邻居里同一类型的占比达不到此值就保留原标签，避免把边界细胞硬拉成邻居类型
+      help_en: If the neighbours do not agree this strongly the original label stays — this keeps boundary cells from being dragged into the neighbouring type
+    - key: markers
+      label: 自定义 marker 表
+      label_en: Custom marker table
+      type: file
+      accept: .json,.csv,.tsv
+      placeholder: 可留空；也可填文件路径或直接写内容
+      placeholder_en: Optional; a file path or an inline spec
+      default: ""
+      help: '留空就用内置表（常见八类加组织特异）。也可以给 .json、.csv/.tsv（celltype,gene 两列），或直接写 T_NK: CD3D,CD3E; Tumor: EPCAM,KRT8 这样的内联写法。自己加的类型同样参与判定，报告会注明来源'
+      help_en: 'Leave empty to use the built-in table (eight common lineages plus tissue-specific ones). You can also supply a .json, a .csv/.tsv with celltype and gene columns, or write them inline like T_NK: CD3D,CD3E; Tumor: EPCAM,KRT8. Extra types take part in calling and the report notes their source'
+    - key: expect_lineages
+      label: 期望存在的谱系（人工声明）
+      label_en: Expected lineages (human prior)
+      type: text
+      default: ""
+      help: 逗号分隔，例如 T_NK,B,Endothelial。人工声明本样本应含的谱系后，平台逐个核对是否被检出；没检出时区分「被聚类分辨率稀释（建议提高 cluster.resolution）」与「panel/深度限制（需人工复核）」并在判定章与报告里写明。留空则不做核对
+      help_en: Comma-separated, e.g. T_NK,B,Endothelial. When you declare which lineages this sample should contain, the pipeline checks each one; a missing lineage is explained either as diluted by too-coarse clustering (raise cluster.resolution) or as a panel/depth limitation (manual review). Leave empty to skip
+    - key: markers_mode
+      label: 自定义表的用法
+      label_en: How to use the custom table
+      type: select
+      default: merge
+      options:
+        - {value: merge, label: 并入内置表（同名覆盖）, label_en: Merge into built-in (override same names)}
+        - {value: replace, label: 只用自定义表, label_en: Use only the custom table}
+      help: 「并入」适合在内置八类之外再加一个特殊类型；「只用自定义」适合内置表整体不适用（特殊组织或非标准 panel）
+      help_en: Merging suits adding one extra type on top of the built-in eight; replacing suits cases where the built-in table does not apply at all (unusual tissue or a non-standard panel)
+
+transfer:
+  label: 参考转移
+  label_en: Reference transfer
+  params:
+    - key: enabled
+      label: 启用参考转移
+      label_en: Enable reference transfer
+      type: bool
+      default: true
+      help: 用已发表的参考图谱独立预测每个簇的类型，再与 marker 注释互相印证；关掉就只剩一种证据。裁决方法选「只用 marker」时，这一步会自动跳过
+      help_en: Uses a published reference atlas to predict each cluster independently, then cross-checks it against the marker annotation; turning it off leaves only one line of evidence. With “markers only” adjudication this step is skipped automatically
+    - key: model
+      label: 参考图谱
+      label_en: Reference atlas
+      type: select
+      default: auto
+      options:
+        - {value: auto, label: 自动（按组织与物种匹配）, label_en: Auto (match tissue and species)}
+        - {value: Human_Colorectal_Cancer.pkl, label: 泛癌图谱（人）, label_en: Pan-cancer atlas (human)}
+        - {value: Human_Lung_Atlas.pkl, label: 人肺图谱（人）, label_en: Human lung atlas}
+        - {value: Adult_Mouse_Gut.pkl, label: 成人肠（小鼠，126 类）, label_en: Adult gut (mouse, 126 types)}
+      help: 自动会按组织与物种挑最接近的图谱（人用泛癌，结肠或胃用结直肠癌，小鼠用小鼠肠）；物种选错会因基因名对不上而整步跳过
+      help_en: Auto picks the closest atlas for the tissue and species (human to pan-cancer, colon or stomach to colorectal, mouse to mouse gut). A wrong species makes gene names miss entirely so the whole step is skipped
+
+adjudicate:
+  label: 双方法裁决
+  label_en: Cross-method adjudication
+  params:
+    - key: method
+      label: 裁决方法
+      label_en: Adjudication method
+      type: select
+      default: dual
+      options:
+        - {value: dual, label: 两种方法互相印证（marker 加参考图谱）, label_en: Cross-check both (markers + reference)}
+        - {value: marker_only, label: 只用 marker（跳过参考图谱）, label_en: Markers only (skip reference)}
+      help: 只用 marker 适合没有匹配图谱的样本（非人非鼠或基因重叠过低的 panel）；代价是缺少第二份证据，也看不出两种方法的分歧
+      help_en: Markers-only suits samples without a matching atlas (neither human nor mouse, or a panel with too little gene overlap). The trade-off is no second line of evidence, and disagreements between methods can no longer be detected
+    - key: strong_margin
+      label: 强证据阈值
+      label_en: Strong-evidence threshold
+      type: float
+      default: 0.5
+      help: marker 的判别差距高于此值时，即使参考图谱结论不同也算一致，不判冲突
+      help_en: When the marker margin is this clear, a different reference call is treated as agreement rather than a conflict
+    - key: min_margin
+      label: 最小判别差距
+      label_en: Minimum score margin
+      type: float
+      default: 0.25
+      help: 两种方法都弱于该值时判为「未定类」
+      help_en: If both methods fall below this the cell is left unresolved
+    - key: min_transfer_share
+      label: 参考图谱置信下限
+      label_en: Minimum reference confidence
+      type: float
+      default: 0.25
+      help: 参考图谱给出的簇级置信度低于此值就视为没有信号，不参与裁决
+      help_en: Below this cluster-level confidence the reference call counts as no signal and is left out of adjudication
+
+stability:
+  label: 稳定性网格
+  label_en: Stability grid
+  params:
+    - key: enabled
+      label: 启用稳定性评估
+      label_en: Enable stability check
+      type: bool
+      default: true
+      help: 换几组阈值与分辨率重跑，看构成结论是否稳固；关掉后判定阶段就没有波动依据
+      help_en: Re-runs with several threshold and resolution settings to see whether the composition conclusions hold; turning it off leaves the verdict without evidence of variation
+    - key: in_integrated
+      label: 整合模式下也跑
+      label_en: Also run in integrated mode
+      type: bool
+      default: false
+      help: 整合模式下判定结论来自联合聚类，所以打开后网格读的是联合对象（不是主样本目录），并按样本分层抽样。默认关闭：网格每组都要重做 PCA 与聚类，联合对象上耗时是按样本数的倍数
+      help_en: In integrated mode the verdict comes from the joint clustering, so turning this on makes the grid read the joint object (not the main sample) and subsample it per sample. Off by default — each grid point redoes PCA and clustering, so cost scales with the number of samples
+    - key: max_cells
+      label: 联合对象抽样上限
+      label_en: Subsample cap on joint object
+      type: int
+      default: 40000
+      help: 整合模式下网格在联合对象上按样本分层抽样到这么多细胞再逐组重算。调大更接近全量但更慢；调小更快但小样本的占比波动会被放大。单样本流程不受影响
+      help_en: In integrated mode the grid subsamples the joint object (stratified by sample) down to this many cells before each grid point. Larger is closer to the full data but slower; smaller is faster but amplifies share fluctuations in small samples. Single-sample runs are unaffected
+    - key: min_counts_grid
+      label: counts 取值
+      label_en: Counts values
+      type: str
+      default: ""
+      placeholder: 留空 = 按工作点自动派生（建议值 50,100,130）
+      placeholder_en: Leave blank to derive from the working point (e.g. 50,100,130)
+      help: 逗号分隔。留空 = 以当前 QC 阈值为中心自动派生（50%/100%/130%）；显式填写时建议至少有一个低于、一个高于当前阈值
+      help_en: Comma separated. Leave blank to derive a grid centred on the current QC threshold (50% / 100% / 130%); explicit values should include one below and one above it
+    - key: resolution_grid
+      label: 分辨率取值
+      label_en: Resolution values
+      type: str
+      default: ""
+      placeholder: 留空 = 按工作点自动派生（建议值 0.53,0.8,1.07）
+      placeholder_en: Leave blank to derive from the working point (e.g. 0.53,0.8,1.07)
+      help: 逗号分隔；留空 = 以当前聚类分辨率为中心自动派生（×2/3、×1、×4/3）；填多个值才能衡量结论对聚类细度的敏感程度
+      help_en: Comma separated; leave blank to derive ×2/3, ×1 and ×4/3 around the current resolution; multiple values are needed to measure sensitivity to clustering granularity
+    - key: n_pcs_grid
+      label: 主成分取值
+      label_en: Principal component values
+      type: str
+      default: "30"
+      help: 逗号分隔；只填一个值时无法衡量这一维度的波动
+      help_en: Comma separated; a single value cannot reveal variation along this dimension
+    - key: low_cut_pp
+      label: 判为稳健的上限(百分点)
+      label_en: Robust below (pp)
+      type: float
+      default: 5.0
+      help: 同一谱系在不同设置间占比变化小于该值就判为稳健
+      help_en: A lineage whose share moves less than this across settings is called robust
+    - key: high_cut_pp
+      label: 判为不稳定的下限(百分点)
+      label_en: Unstable above (pp)
+      type: float
+      default: 15.0
+      help: 变化大于该值就判为不稳定，报告会点名该谱系
+      help_en: Movement larger than this is called unstable and the report names that lineage
+
+evaluate:
+  label: 判定
+  label_en: Verdict
+  params:
+    - key: platform
+      label: 平台标识
+      label_en: Platform tag
+      type: str
+      default: ""
+      help: 填写后会用同平台的基线做相对比较，判断细胞数是否异常偏少；留空则只按绝对阈值判定
+      help_en: When filled in, cells are judged against baselines from the same platform to spot unusually low yields; leave it empty to use absolute thresholds only
+
+segmentation:
+  label: 分割核查（支线）
+  label_en: Segmentation check (optional)
+  params:
+    - key: mode
+      label: 模式
+      label_en: Mode
+      type: select
+      default: provided
+      options:
+        - {value: provided, label: 直接使用自带分割, label_en: Use the provided segmentation}
+        - {value: verify, label: 核查自带分割（面积与 DAPI 统计）, label_en: Check it (area and DAPI statistics)}
+      help: 这类导出不含原始图像，无法重新分割；「核查」只对已有细胞做质量统计，判断过分割或粘连的风险
+      help_en: These exports contain no raw images so re-segmentation is impossible. Checking only runs quality statistics on existing cells to flag over-segmentation or merged cells
+    - key: min_area_um2
+      label: 面积下限(µm²)
+      label_en: Minimum area (µm²)
+      type: float
+      default: 50.0
+      help: 统计小于该面积的细胞占比，用来估计过分割风险
+      help_en: Reports the share of cells below this area as a proxy for over-segmentation
+    - key: max_area_um2
+      label: 面积上限(µm²)
+      label_en: Maximum area (µm²)
+      type: float
+      default: 1500.0
+      help: 统计大于该面积的细胞占比，用来估计相邻细胞被合并的风险
+      help_en: Reports the share of cells above this area as a proxy for merged neighbours
+    - key: compare_with_provided
+      label: 与自带分割对比
+      label_en: Compare with provided segmentation
+      type: bool
+      default: true
+      help: 在核查模式下多记一列对比，便于判断分割是否被人工改动过
+      help_en: In check mode, records an extra comparison column so you can tell whether the segmentation was edited by hand
+
+integration:
+  label: 多样本整合（支线）
+  label_en: Multi-sample integration (optional)
+  params:
+    - key: enabled
+      label: 启用整合
+      label_en: Enable integration
+      type: bool
+      default: false
+      help: 需要在「数据与样本」里至少勾选两个样本；选了两个以上时提交会自动开启，也可以在这里手动关掉
+      help_en: Needs at least two samples ticked on the Data & samples page; submitting with two or more turns it on automatically, and you can switch it off here
+    - key: method
+      label: 整合方法
+      label_en: Integration method
+      type: select
+      default: harmony
+      options:
+        - {value: harmony, label: Harmony（推荐）, label_en: Harmony (recommended)}
+        - {value: combat, label: ComBat, label_en: ComBat}
+        - {value: pca, label: 只做 PCA（不校正批次）, label_en: PCA only (no batch correction)}
+      help: 三种方法都可用；Harmony 在当前环境跑不起来时会自动退回只做 PCA，并在报告里注明
+      help_en: All three are available; if Harmony cannot run in the current environment it falls back to plain PCA and says so in the report
+    - key: batch_key
+      label: 按什么分批次
+      label_en: Batch definition
+      type: select
+      default: chip_id
+      options:
+        - {value: chip_id, label: 按芯片（技术批次）, label_en: By chip (technical batch)}
+        - {value: sample, label: 按样本（生物学单位）, label_en: By sample (biological unit)}
+      help: 同一张芯片上的多个样本按芯片校正等于没校正（系统会退回按样本并提示）；只有跨芯片比较才选芯片
+      help_en: Correcting by chip is meaningless when all samples share one chip — the system falls back to sample and tells you. Choose chip only when comparing across chips
+    - key: resolution
+      label: 整合后聚类分辨率
+      label_en: Post-integration resolution
+      type: float
+      default: 0.8
+      help: 整合后重新聚类的细度，越大簇越细
+      help_en: Granularity of the re-clustering after integration; higher splits finer
+    - key: n_pcs
+      label: 主成分数
+      label_en: Principal components
+      type: int
+      default: 30
+      help: 整合使用的 PCA 维数
+      help_en: Number of PCs used for integration
+    - key: min_counts
+      label: 整合前最少 counts
+      label_en: Minimum counts before integration
+      type: int
+      default: 100
+      help: 整合前对每个样本再过滤一次；建议与质控阈值一致，否则同一个细胞在整合章节与质控章节的统计口径会不同
+      help_en: Filters each sample again before integration; keep it equal to the QC threshold, otherwise the same cell is counted differently in the QC and integration chapters
+    - key: n_hvg
+      label: 高变基因数
+      label_en: Highly variable genes
+      type: int
+      default: 2000
+      help: 只有 6K / 全转录组（WTA）这类大 panel 才会真正筛选：取表达变异最大的这么多基因做 PCA；1K 面板基因数本来就不多，用全部基因，不筛选，不必改。推荐值：6K 用默认 2000（实测 500/4000 出冲突簇、全基因出混谱告警）；WTA 用 2000，样本多、内存紧张时可降到 1000，调得过小会丢掉谱系特异的基因；填 0 表示不筛选（仅明确需要时用）
+      help_en: Only applied to large panels such as 6K or whole-transcriptome (WTA), where PCA uses the most variable genes; 1K panels use all genes without filtering, no change needed. Suggested values — keep 2000 for 6K (500/4000 produced conflicting clusters and all genes produced a mixed-lineage warning in testing); 2000 for WTA, lowered to 1000 with many samples or tight memory (too low drops lineage-specific genes); 0 disables filtering (only when explicitly needed)
+    - key: max_cells_per_sample
+      label: 每样本细胞上限
+      label_en: Cells per sample cap
+      type: int
+      default: 60000
+      help: 每个样本最多取这么多细胞参与整合，避免样本量悬殊时大样本主导结果；0 表示不限制
+      help_en: Caps how many cells each sample contributes so a much larger sample cannot dominate; 0 means no cap
+
+spatial_neighborhood:
+  label: 空间邻域
+  label_en: Spatial neighbourhood
+  params:
+    - key: enabled
+      label: 启用空间邻域
+      label_en: Enable spatial neighbourhood
+      type: bool
+      default: true
+      help: 依据细胞坐标计算邻域富集、同类聚集与空间自相关。默认开启：几万细胞只需数秒，而它是唯一能回答「谁挨着谁」的模块；只有未定类占绝大多数、可比较的谱系不足两类时结果会标为「不足以比较」，此时报告会说明原因
+      help_en: Computes neighbourhood enrichment, self-clustering and spatial autocorrelation from cell coordinates. On by default — seconds of compute even at tens of thousands of cells, and it is the only module that answers "who sits next to whom". If unresolved cells dominate and fewer than two lineages are comparable, the result is marked insufficient and the report says why
+    - key: radius_um
+      label: 候选邻域半径(µm)
+      label_en: Candidate radii (µm)
+      type: str
+      default: "30,50,100"
+      help: 逗号分隔的候选半径，实际取其中位数作为本次半径（默认 30,50,100 → 50 µm）；只填一个值就用该值，填 0 按最近邻距离自适应
+      help_en: Comma-separated candidate radii; the median is used as the working radius (default 30,50,100 → 50 µm). A single value is used as-is; 0 adapts to the nearest-neighbour distance
+    - key: min_cells_per_fov
+      label: 每个视野最少细胞
+      label_en: Minimum cells per FOV
+      type: int
+      default: 30
+      help: 细胞数低于此值的视野不参与计算，避免小样本造出假富集
+      help_en: FOVs with fewer cells are skipped so small samples cannot produce spurious enrichment
+    - key: n_perm
+      label: 置换次数
+      label_en: Permutations
+      type: int
+      default: 100
+      help: 越大 z 值越稳定，耗时也随之线性增加
+      help_en: Larger values stabilise the z scores, with a linear cost in time

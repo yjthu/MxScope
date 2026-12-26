@@ -1,0 +1,70 @@
+# MxScope — Licensing Statement
+
+Copyright © 2026 Imaging Core Facility of Tsinghua University.
+
+Contact: yanlizhang12@mail.tsinghua.edu.cn · +86-010-62772736 / +86-010-62783170
+
+## 1. Free and open-source software (GPL-3.0-or-later)
+
+MxScope (all source code, scripts, templates and documentation under `platform/` and
+`code/`) is free software: you can redistribute it and/or modify it under the terms of
+the **GNU General Public License as published by the Free Software Foundation, either
+version 3 of the License, or (at your option) any later version**
+(SPDX: `GPL-3.0-or-later`).
+
+The complete licence terms are in [`LICENSE`](LICENSE) (the official GNU GPL v3 text).
+The software is provided "AS IS", without warranty of any kind; see GPL sections 15–16.
+
+Anyone — **including companies** — may use, modify and redistribute the software free of
+charge, provided the GPL is respected: when redistributing (including modified versions
+or software embedding it), you must make the corresponding source available, keep
+copyright and licence notices, and add no further restrictions.
+
+## 2. Commercial licences and services (paid, optional)
+
+Charging is **not** a precondition for use. Paid commercial options exist for customers
+who need something beyond the GPL offer (key terms: `LICENSE-COMMERCIAL.en.md`):
+
+- closed-source / proprietary integration or redistribution without GPL obligations
+  (OEM, embedding in instrument software, etc.);
+- an SLA, priority technical support, deployment, training or custom development;
+- the official commercial installer (30-day trial) with commercial updates.
+
+A commercial licence covers the Licensor's own code only. Third-party GPL components
+bundled with the installer (`leidenalg`, `igraph`, `harmonypy`) are not owned by the
+Licensor; closed-source distribution requires replacing them with compatible
+implementations or otherwise complying with the GPL (the Licensor can assist).
+
+> The trial/licence-file module inside the official installer is a management mechanism
+> for commercial editions and services. Because the source code ships under the GPL, you
+> may modify or remove that module under the GPL — it does not restrict your GPL rights.
+
+## 3. Third-party components
+
+Third-party open-source components are bundled with the Windows offline installer and
+remain under their own licences. `leidenalg` (GPL-3.0-or-later), `igraph`
+(GPL-2.0-or-later) and `harmonypy` (GPL-3.0+) are compatible with MxScope's
+GPL-3.0-or-later; `paramiko` is LGPL-2.1; a few packages are MPL-2.0. See
+[`THIRD-PARTY.md`](THIRD-PARTY.md) for the full list and where licence texts are kept.
+
+## 4. Demo data attribution
+
+Demo datasets are public Zenodo records released under **CC-BY 4.0**; they are
+attributed here, in the UI footer and in [`DATA-SOURCES.md`](DATA-SOURCES.md):
+
+| Demo data | Zenodo record | Licence |
+|---|---|---|
+| `kidney_tumor6`, `kidney_tumor14`, `audit_rna` | [23928600](https://zenodo.org/records/23928600) | CC-BY 4.0 |
+| `mouse_colon_cosmx` | [15933208](https://zenodo.org/records/15933208) | CC-BY 4.0 |
+| human gastric mucosa `gastric_F001…` | [8333281](https://zenodo.org/records/8333281) | CC-BY 4.0 |
+| protein demo (SAHA and related metrics) | [20413197](https://zenodo.org/records/20413197) | CC-BY 4.0 |
+
+The RNA × protein paired demo is **synthetic data**
+(`platform/tools/make_synthetic_pair.py`), used to demonstrate the joint workflow; it
+is not a measured same-section pairing.
+
+## 5. Miscellaneous
+
+This document is not legal advice. Before signing any external licence, the Licensor
+should have it reviewed by counsel. The GPL text in `LICENSE` is the official GNU text
+and prevails for the licence grant itself.

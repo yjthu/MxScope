@@ -1,0 +1,242 @@
+# 分析执行环境。base.yaml 只放结构性默认值，**具体主机与路径一律走本机覆盖**：
+#   config/local.yaml     （远程/本地通用，手工维护，已 gitignore）
+#   config/windows.yaml   （Windows 单机模式，由 win/launcher.py 生成）
+# 这样仓库里不出现任何内网地址或他人机器上的绝对路径。
+analysis:
+  # 分析用 Python（必须已装 scanpy/anndata/celltypist 等分析依赖）
+  python: ""
+  # 统一入口脚本（内部设置 HDF5_USE_FILE_LOCKING 与线程数）。本机模式留空。
+  wrapper: ""
+  # 服务器上 code/ 与 platform/remote_scripts/ 所属的仓库根目录
+  code_root: ""
+  remote_data_root: ""
+  remote_runs_root: ""
+  # 远程模式：分析在 ssh_host 上执行；ssh_host 留空会在任务启动时报错并提示配置
+  ssh_host: ""
+  ssh_user: ""
+  ssh_password_env: "COSMX_SSH_PASSWORD"
+  remote_mode: true
+
+server:
+  host: "127.0.0.1"
+  port: 8765
+  workers: 1
+
+paths:
+  data_root: "data"
+  runs_root: "runs"
+
+run:
+  confirm_mode: "interactive"
+  purpose: "composition"
+  random_seed: 0
+  output_format: "html"
+  language: "zh"
+  theme: "light"
+
+ingest:
+  source_type: "zenodo"
+  record_id: ""
+  file_patterns:
+    - "exprMat*"
+    - "metadata*"
+    - "fov_positions*"
+  expected_total_bytes: 0
+  organism: "mouse"
+  tissue: ""
+
+dataset_ids: []
+
+segmentation:
+  mode: "provided"
+  model: "cyto3"
+  diameter_um: 20.0
+  flow_threshold: 0.4
+  cellprob_threshold: 0.0
+  min_area_um2: 50.0
+  max_area_um2: 1500.0
+  compare_with_provided: true
+
+reader:
+  strict_coords: true
+  auto_convention: true
+  coverage_warn_below: 0.90
+  chunk_rows: 200000
+
+integration:
+  enabled: false
+  dataset_ids: []
+  method: "harmony"
+  batch_key: "chip_id"
+  sample_key: "sample_id"
+  cross_chip_only: true
+  reference_sample: ""
+  sample_weights: {}
+  harmony_theta: 2.0
+  max_cells_per_sample: 100000
+  allow_cross_platform: false
+  resolution: 0.8
+  n_pcs: 30
+  # 与 qc 段保持同一口径：整合若用更宽的阈值，同一主样本会在
+  # 质控章与整合章给出两个细胞数，读者无法对账。
+  min_counts: 100
+  min_genes: 20
+  max_pct_ctrl: 5.0
+  n_hvg: 2000
+
+qc:
+  # auto：固定阈值下一个细胞都留不下（浅测序样本常见）时，按本样本分布
+  # 自动放宽并如实写进 qc_summary；fixed：严格按下面的阈值，留不下就报错退出。
+  mode: "auto"
+  min_counts: 100
+  min_genes: 20
+  max_pct_ctrl: 5.0
+  low_threshold: 110
+  neg_frac_cut: 0.15
+  area_frac_cut: 0.16
+  amb_frac_cut: 0.15
+  min_platform_samples: 5
+  exclude_fovs: []
+
+cluster:
+  normalization_target: 10000
+  # 大 panel（6K / WTA）参与 PCA 的高变基因数；1K panel 不受影响（全基因降维）。
+  # 设 0 表示不筛选，内存占用随基因数线性上升，WTA 上不建议。
+  n_hvg: 2000
+  n_pcs: 30
+  n_neighbors: 15
+  resolution: 0.8
+  leiden_flavor: "igraph"
+  n_iterations: 2
+
+annotate:
+  # auto = 按 panel 基因符号大小写判物种；也可强制 human / mouse。
+  organism: "auto"
+  # 样本组织：留空则用样本注册表里的 tissue。填了才会做亚型细分
+  # （kidney/colon/stomach/lung/liver/brain/breast/pancreas），并启用对应的
+  # 组织特异 marker 面板（code/tissue_markers.py，人/鼠双份）。
+  tissue: ""
+  # 冻结谱系白名单：空 = 允许全部内置/组织谱系（默认）。填了只保留列出的谱系——
+  # 以前默认只列 5 个（Epithelial/Fibroblast/Plasma/Myeloid/SmoothMuscle_Pericyte），
+  # 会把 Endothelial/T_NK/B 以及脑的全部神经谱系整类排除，脑/乳腺样本默认就跑不对。
+  # 需要跨数据集强制统一类型集合时才主动填写。
+  frozen_types: []
+  marker_set: "default"
+  # 自定义 marker 表：内置八类 + 组织表覆盖不到的样本用这个（特殊组织、1K 小
+  # panel 上只挑得出几个可用 marker、或必须沿用某个约定名）。
+  # 接受 .json/.csv/.tsv 文件路径，或内联 "T_NK: CD3D,CD3E; Tumor: EPCAM,KRT8"。
+  # merge = 并入内置表（同名类型由自定义整体替换）；replace = 只用这张表。
+  markers: ""
+  markers_mode: "merge"
+  # 人工声明本样本「应当存在」的谱系（如 ["T_NK", "B", "Endothelial"]），只做存在性
+  # 核对与告警、不改变判定：未检出时区分「被聚类稀释（提分辨率可解）」与「panel/
+  # 深度限制（需人工复核）」。留空 = 不做核对。
+  expect_lineages: []
+  # 空间邻域平滑：CosMx 的细胞带坐标，可以按最近邻多数标签给细胞级标签降噪。
+  # 只改细胞级 celltype（另存 celltype_smoothed），簇级判定保持原样，
+  # 因为簇级结论要被复核、平滑只是后处理。0 = 关闭。
+  spatial_smooth: 0
+  smooth_min_share: 0.6
+  min_marker_expr: 1.0
+  min_markers: 2
+  min_margin: 0.25
+  # 换一组 min_margin 重新判定（只改判定、不重算聚类），检查结论对阈值有多敏感。
+  # 实测 1K 肾脏数据：0.20→0.25 之间上皮占比从 48% 掉到 24.8%、未定类从 33%
+  # 涨到 56%——阈值正卡在断崖上，报告必须把这件事说出来。留空则不算。
+  margin_sweep: "0.15,0.20,0.25,0.30,0.35"
+  # 某父谱系只有 1 个亚型可判时的单侧判定阈值（簇级 z 均值）。
+  # 例：1K panel 上肾脏只有 ccRCC 判得出来，但「≥2 个亚型才细分」的竞争规则
+  # 会把它一起丢掉。设 1.0 表示「高出跨簇平均 1 个标准差」才命名；设很大等于关闭。
+  single_subtype_z: 1.0
+  # 可检测性判据（第二条放行通道）：低深度 panel 上 CD3E 这类基因簇均表达
+  # 只有 0.3，按 min_marker_expr=1.0 会被整条毙掉，但它检出率 5% 且是同簇
+  # 最高——仍应算数。两条判据任一满足即放行。
+  min_marker_detect: 0.05
+  min_contrast: 3.0
+  state_markers: ["Proliferating"]
+
+transfer:
+  enabled: true
+  # auto = 按样本登记的「组织 + 物种」自动匹配图谱（目录见
+  # services/atlases.py）；也可以显式指定某个图谱文件名，指定后不再自动匹配。
+  # 支持逗号分隔的多个模型（如 "Cells_Intestinal_Tract.pkl,Immune_All_High.pkl"）。
+  model: "auto"
+  # 多模型共识：auto = 首选之外再补「同组织同等级」的次选图谱做交叉核对
+  # （同器官系统、泛组织图谱不会被拉进来投票——那等于让不匹配的图谱决定
+  # 结论）。off = 只用首选。
+  multi_model: "auto"
+  max_models: 2
+  # 没有同组织 / 同器官系统图谱时怎么办：
+  #   skip        不做参考转移，裁决只用 marker 证据（默认，也最诚实）
+  #   compartment 降级用泛组织免疫图谱 Immune_All_High——只对免疫谱系有
+  #               解释力，上皮/间质会被硬塞进免疫标签，审稿时很难解释
+  on_no_match: "skip"
+  # 组织级覆盖（可选）：键写样本注册表里的 tissue 原文，值必须是真实存在的
+  # 图谱文件名，写错会在 transfer 阶段被跳过并记原因。
+  model_by_tissue: {}
+  # 物种级兜底只在样本没登记组织时生效；不要在这里写「human: xxx」当默认，
+  # 那会把同一个图谱套到所有人类样本上。
+  model_by_organism: {}
+
+adjudicate:
+  # dual = 两方法证据融合（默认）；marker_only = 只认 marker 注释，
+  # 跳过参考转移（CellTypist）与双方法裁决。特殊样本（无匹配图谱、非人非鼠、
+  # 1K panel 与模型基因重叠太少）需要这条路径，否则每一步都会卡在图谱上。
+  method: "dual"
+  strong_margin: 0.5
+  min_margin: 0.25
+  min_transfer_share: 0.25
+  type_whitelist: []
+
+stability:
+  enabled: true
+  # 判据：v2=两轴方向性判定（默认）；v1=旧的全网格极差判定（保留可复算）
+  rule: v2
+  # 留空 = 按工作点派生：min_counts 取 [qc.min_counts×0.5, 工作值, ×1.3]，
+  # resolution 取 [cluster.resolution×2/3, 工作值, ×4/3]；要让网格以报告所用
+  # 参数为中心（否则稳健性检验答的不是这份结论），显式给列表时按列表跑。
+  min_counts_grid: []
+  resolution_grid: []
+  n_pcs_grid: [30]
+  low_cut_pp: 5.0
+  high_cut_pp: 15.0
+  # 整合模式下网格读联合对象：按样本分层抽样到这个细胞数，再逐组重算。
+  # 不抽样的话 9 组网格会把一次判定拖到半小时以上（每组都要 PCA+邻接+Leiden）。
+  max_cells: 40000
+
+evaluate:
+  coverage_block_below: 0.90
+  platform: ""
+  baselines_file: ""
+  min_baseline_samples: 5
+
+spatial_neighborhood:
+  # 默认开启：实测 2.6 万细胞、111 个建图单元、半径 50 µm、50 次置换只要 4 秒。
+  # 它是唯一能回答「谁挨着谁」的模块，默认关掉用户根本不会去勾。
+  # 谱系不足两类时脚本会照常出产物并标 status=insufficient，报告如实说明。
+  enabled: true
+  radius_um: [30, 50, 100]
+  min_cells_per_fov: 30
+  n_perm: 100
+  spatial_weight: "inverse_distance"
+  niche_method: "leiden_on_knn"
+  # 多样本联合对象里的样本列：留空自动找 sample / dataset_id / batch。
+  # 分组键是「样本 + FOV」，样本之间不建边（同号 FOV 不再叠在一起算邻居）。
+  sample_key: ""
+  confidence_filter: "high_only"
+
+report:
+  language: "zh"
+  theme: "light"
+  sections:
+    - "overview"
+    - "quality_gates"
+    - "composition"
+    - "stability"
+    - "methods"
+  figures:
+    - "umap_lineage"
+    - "composition_bar"
+    - "stability_heatmap"
+  embed_images: true
+  pdf: false

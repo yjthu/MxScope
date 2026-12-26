@@ -1,0 +1,22 @@
+__pycache__/
+.venv/
+runs/*.db
+runs/*.log
+*.pyc
+.env
+config/llm.json
+config/llm.json.tmp
+config/sources.yaml
+
+# Windows 本地模式：由 win/launcher.py 生成（含本机绝对路径）
+config/windows.yaml
+config/linux.yaml
+# 本机 profile（远程模式手工维护，含服务器地址与绝对路径）
+config/local.yaml
+runs/win_launcher.json
+
+# 授权：私钥与已签发的 license 绝不入库（公钥可以）
+config/license_priv.pem
+config/license.json
+config/license.json.tmp
+runs/trial.json
