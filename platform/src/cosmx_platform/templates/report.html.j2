@@ -1,0 +1,843 @@
+<!doctype html>
+<html lang="{{ language }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MxScope 分析报告 — {{ run_id }}</title>
+<style>
+:root{--brand:#660874;--brand2:#f1e4f5;--ink:#231a2e;--muted:#6d6477;--line:#e8e2f0;--ok:#0F6E56;--warn:#854F0B;--bad:#A32D2D}
+/* 左侧目录常驻，正文单独成一列：读长报告时不用滚回顶部找章节 */
+body{font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;margin:0;padding:0;color:var(--ink);line-height:1.72;
+  display:grid;grid-template-columns:216px minmax(0,1fr);align-items:start}
+.doc{max-width:980px;margin:0 auto;padding:36px 30px 64px;min-width:0}
+.tocside{position:sticky;top:0;height:100vh;overflow-y:auto;padding:28px 12px 28px 16px;
+  border-right:1px solid var(--line);background:#fdfcfe;font-size:12px;box-sizing:border-box}
+.tocside .h{font-size:10px;letter-spacing:.9px;text-transform:uppercase;color:var(--muted);
+  margin:0 0 10px 8px;font-weight:700}
+.tocside a{display:flex;gap:8px;padding:4px 8px;border-radius:6px;color:#4a3d52;text-decoration:none;line-height:1.45}
+.tocside a:hover{background:#f6f1f9;color:var(--brand)}
+.tocside a.on{background:#f2e2f8;color:var(--brand);font-weight:650}
+.tocside .n{color:var(--brand);font-weight:650;flex:none;min-width:15px;font-variant-numeric:tabular-nums}
+/* 回到顶部：滚过首屏才出现，别挡着卷首的结论卡 */
+.totop{position:fixed;right:24px;bottom:26px;width:38px;height:38px;border-radius:50%;
+  border:1px solid var(--line);background:#fff;color:var(--brand);cursor:pointer;
+  box-shadow:0 6px 18px rgba(35,26,46,.14);display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;transform:translateY(8px);transition:opacity .18s,transform .18s;z-index:20}
+.totop.show{opacity:1;pointer-events:auto;transform:none}
+.totop:hover{background:var(--brand2)}
+.totop svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rfoot{margin-top:44px;padding-top:14px;border-top:1px solid var(--line);font-size:11.2px;color:var(--muted);
+  display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center}
+.rfoot b{color:var(--brand);font-weight:650}
+.rfoot .sp{flex:1}
+h1{font-size:24px;font-weight:650;border-bottom:3px solid var(--brand);padding-bottom:12px;margin:0 0 8px}
+h2{font-size:18px;font-weight:650;margin:38px 0 10px;color:var(--brand);border-left:4px solid var(--brand2);padding-left:10px}
+h3{font-size:14px;font-weight:650;margin:22px 0 6px;color:#3b2f45}
+p,li{font-size:13px}
+.lead{color:var(--muted);font-size:12px;margin:0 0 22px}
+.note{background:var(--brand2);border-left:3px solid var(--brand);padding:11px 15px;border-radius:0 8px 8px 0;font-size:12px;margin:18px 0}
+.desc{color:var(--muted);font-size:12.5px;margin:4px 0 14px}
+.howto{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 16px}
+.howto>div{background:#fbf9fd;border:1px solid var(--line);border-radius:8px;padding:10px 13px;font-size:11.8px;color:#4f4558;line-height:1.75}
+.howto b{display:block;color:var(--brand);font-size:11px;margin-bottom:3px;letter-spacing:.4px}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:12.5px}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:#faf7fc;font-weight:600;color:#4a3d52}
+.badge{display:inline-block;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:650}
+.b-ok{background:#E1F5EE;color:var(--ok)}.b-warn{background:#FAEEDA;color:var(--warn)}.b-bad{background:#FCEBEB;color:var(--bad)}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fff}
+.card .v{font-size:20px;font-weight:680;color:var(--brand)}
+.card .k{font-size:11px;color:var(--muted)}
+figure{margin:14px 0;border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff;break-inside:avoid}
+img{max-width:100%;display:block;margin:0 auto;border-radius:6px}
+figcaption{font-size:12px;color:var(--ink);font-weight:650;padding-top:8px}
+figcaption span{display:block;color:var(--muted);font-weight:400;font-size:11.5px;margin-top:3px}
+.diag{border:1px solid var(--line);border-left:4px solid #BA7517;border-radius:8px;padding:14px 17px;background:#fffdf8}
+.diag ul{margin:8px 0 0;padding-left:20px}
+pre{background:#f8f5fa;padding:14px;border-radius:8px;font-size:11.5px;overflow:auto;border:1px solid var(--line)}
+code{background:#f4eff7;padding:1px 5px;border-radius:4px;font-size:11.5px}
+.small{font-size:11.5px;color:var(--muted)}
+/* 卷首的「一眼看完」：六张卡，数值优先，读者三十秒能抓住结论 */
+.take{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 8px}
+.take .t{border:1px solid var(--line);border-radius:10px;padding:10px 13px;background:#fff}
+.take .t .k{font-size:10.5px;color:var(--muted);letter-spacing:.3px}
+.take .t .v{font-size:17px;font-weight:680;margin:3px 0 2px;line-height:1.25;word-break:break-word}
+.take .t .nt{font-size:11px;color:var(--muted);line-height:1.5}
+.take .t.ok .v{color:var(--ok)}.take .t.warn .v{color:var(--warn)}.take .t.muted .v{color:#4a3d52}
+/* 目录：两列，点线连接，打印时保留 */
+.toc{display:grid;grid-template-columns:1fr 1fr;gap:5px 24px;margin:10px 0 6px;font-size:12.5px}
+.toc a{color:#4a3d52;text-decoration:none;border-bottom:1px dotted #d9d2e2;display:block;padding:2px 0}
+.toc a:hover{color:var(--brand);border-bottom:1px solid var(--brand)}
+.toc .n{color:var(--brand);font-weight:650;margin-right:7px}
+figure .src{display:block;color:var(--muted);font-size:11px;margin-top:5px;border-top:1px dashed #ece6f2;padding-top:5px}
+h3 .tag{font-size:10px;font-weight:600;color:var(--brand);background:var(--brand2);
+  border-radius:9px;padding:1px 7px;margin-left:6px;vertical-align:2px}
+/* 卷首那份两列目录只在打印/导出 PDF 时出现：屏幕上左侧已有常驻目录，
+   再在正文开头重复一遍会显得没想清楚 */
+@media screen{.toc-print{display:none}}
+@media print{.toc-print{display:block}}
+@media print{body{display:block}.doc{padding:0;max-width:none}
+  .tocside,.totop{display:none}
+  h2{break-after:avoid;break-before:page}
+  h2:first-of-type,h2:nth-of-type(2){break-before:auto}figure{break-inside:avoid}
+  .cards,.take{grid-template-columns:repeat(2,1fr)}.toc{break-inside:avoid}}
+@media (max-width:1080px){body{display:block}.tocside{display:none}.doc{padding:28px 20px 56px}}
+{% macro fig(figures,key,caption,note) %}
+{% if figures[key] %}
+<figure><img src="data:image/png;base64,{{ figures[key].data }}" alt="{{ caption }}"><figcaption>{{ caption }}<span>{{ note }}</span></figcaption></figure>
+{% endif %}
+{% endmacro %}
+{% macro howto(method,reading) %}
+<div class="howto"><div><b>方法</b>{{ method }}</div><div><b>如何读</b>{{ reading }}</div></div>
+{% endmacro %}
+</style>
+</head>
+<body>
+<nav class="tocside" id="tocside" aria-label="章节导航">
+<div class="h">目录</div>
+<!--TOCSIDE-->
+</nav>
+<main class="doc">
+{% set ns = namespace(n=0) %}
+<h1>MxScope 空间转录组分析报告</h1>
+<p class="lead">Run <code>{{ run_id }}</code> · revision {{ revision }} · 生成于 {{ generated_at }}</p>
+
+{% if takeaways %}
+<h3 style="margin-top:18px">一眼看完</h3>
+<div class="take">
+{% for t in takeaways %}<div class="t {{ t.tone }}"><div class="k">{{ t.k }}</div>
+<div class="v">{{ t.v }}</div><div class="nt">{{ t.note }}</div></div>{% endfor %}
+</div>
+<p class="small">上面每个数字都能在本报告对应章节找到出处与判定口径；口径不同（原始 / 质控后 / 已定谱系）的细胞数不要直接相减。</p>
+{% endif %}
+
+<div class="toc-print">
+<h3 style="margin-top:20px">目录</h3>
+<div class="toc" id="toc"><!--TOC--></div>
+</div>
+
+<div class="note">本报告按单细胞标准分析流程组织：数据与质控 → {% if integrated %}多样本整合（逐样本质控 → 合并 → 批次校正）→ 联合降维聚类{% else %}降维聚类{% endif %} → 细胞注释 → 参考转移与裁决 → {% if integrated_late %}多样本整合（事后对齐）→ {% endif %}空间邻域与延伸分析 → 参数稳定性 → 诊断判定；{% if integrated %}本任务启用了整合，批次校正与聚类都在注释之前完成，下游各章全部基于联合对象，因此没有「逐样本聚类」这一步；{% elif integrated_late %}本任务的整合是在聚类与注释之后单独跑的（旧流程）：正文的聚类、注释与判定都基于主样本，整合章另给联合对象上的联合分群与批次指标，两套簇号不要直接对比；{% endif %}各章按本任务实际启用的阶段呈现，未启用的阶段不出章节（例如未做参考转移就没有这一章）；诊断结论在「诊断与质量判定」一章给出总体判定与原因；文末附软件版本、主要参数与结果文件索引。所有结论以本 revision 的参数快照为准。</div>
+
+{% set ns.n = ns.n + 1 %}
+<h2 id="s{{ ns.n }}">{{ ns.n }}. 概览</h2>
+<div class="cards">
+<div class="card"><div class="v">{{ n_cells }}</div><div class="k">{% if integrated %}质控后细胞（全部样本）{% else %}质控后细胞（主样本）{% endif %}</div></div>
+<div class="card"><div class="v">{{ n_cells_raw }}</div><div class="k">原始数据细胞</div></div>
+<div class="card"><div class="v">{{ n_fov }}</div><div class="k">FOV 数</div></div>
+<div class="card"><div class="v">{{ dataset_ids|length }}</div><div class="k">样本数</div></div>
+</div>
+<div class="note" style="margin:14px 0">
+<div style="font-size:15px;font-weight:650">总体判定：<span class="badge {{ verdict_class }}">{{ verdict|verdict_badge }}</span> <span class="small">{{ verdict }}</span></div>
+{% if verdict != 'REPORTABLE' and reasons %}
+<div class="small" style="margin-top:6px">首要原因：{% if reasons[0]|reason_code %}<span class="tag">{{ reasons[0]|reason_code }}</span> {% endif %}{{ reasons[0]|reason_text }}{% if reasons|length > 1 %}（共 {{ reasons|length }} 条，完整清单见「诊断与质量判定」一章）{% endif %}</div>
+{% elif verdict == 'REPORTABLE' %}
+<div class="small" style="margin-top:6px">所有质量闸门通过，结果可直接用于结论表述。</div>
+{% endif %}
+</div>
+{% if cell_flow %}
+<table>
+<tr><th style="width:150px">细胞数口径</th><th style="width:110px">数值</th><th>说明</th></tr>
+{% for f in cell_flow %}<tr><td>{{ f.label }}</td><td>{{ f.n }}</td><td>{{ f.note }}</td></tr>{% endfor %}
+</table>
+<p class="small">报告中出现的细胞数分属不同口径：质控保留是过阈值后的全部细胞，参与注释是真正进入注释与裁决的细胞，已定谱系只统计裁决给出明确谱系的细胞（未定类不计）。比较时请确认口径一致。</p>
+{% endif %}
+<table>
+<tr><th style="width:150px">项目</th><th>内容</th></tr>
+<tr><td>样本</td><td>{{ dataset_ids|join(', ') }}{% if dataset_ids|length > 1 %}（主样本 {{ dataset_ids[0] }}；跨样本结果见「多样本整合」）{% endif %}</td></tr>
+<tr><td>分割模式</td><td>{{ segmentation.mode }}{% if segmentation.mode != 'provided' %}（{{ segmentation.model }}）{% else %}（数据已分割，直接从质控开始）{% endif %}</td></tr>
+<tr><td>多样本整合</td><td>{{ integration.method }}（{% if integration.enabled %}启用，指定样本：{{ integration.dataset_ids|join(', ') }}；批次键 {{ integration.batch_key }}{% else %}未启用{% endif %}）</td></tr>
+<tr><td>空间邻域分析</td><td>{% if spatial.enabled %}启用{% if spatial_s %}（半径 {{ spatial_s.radius_um }} µm）{% endif %}{% elif spatial_s %}本次运行的配置未启用，但结果目录里有补跑产物（见第 6 章）{% else %}未启用（支线模块）{% endif %}</td></tr>
+</table>
+
+{% set ns.n = ns.n + 1 %}
+<h2 id="s{{ ns.n }}">{{ ns.n }}. 数据接入与质控</h2>
+<p class="desc">首先读取表达矩阵与空间坐标，再按细胞级阈值过滤低质量细胞；随后逐 FOV 检查深度、负对照比例和 DAPI 背景。质控决定进入下游分析的细胞集合，因此先看分布、再看阈值。</p>
+{% if intake and intake.vendor %}
+<p class="small"><strong>数据接入</strong>：识别为 {{ intake.vendor_label }}；{% if intake.n_genes %}panel {{ intake.n_genes }} 个基因{% if intake.n_controls %} + {{ intake.n_controls }} 个负对照探针{% endif %}；{% endif %}{% if intake.n_fov %}{{ intake.n_fov }} 个 FOV；{% endif %}{% if intake.coordinate_unit %}坐标单位 {{ intake.coordinate_unit }}；{% endif %}细胞边界文件{{ '有' if intake.has_boundaries else '无' }}（不影响聚类，只影响分割复核）。字段与文件的对应关系记录在 <code>接入清单</code>；同一份契约用于判断该目录能否直接进入本流程。</p>
+{% endif %}
+{% if resolution and resolution.n_panel_genes %}
+<p class="small"><strong>这份 panel 的分辨率上界</strong>：{{ resolution.n_panel_genes }} 个基因上，粗谱系可判 {{ resolution.n_lineages_ok }}/{{ resolution.n_lineages }}{% if resolution.missing_lineages %}（{{ resolution.missing_lineages|join('、') }} 的 marker 不在本 panel 内）{% endif %}；{% if resolution.n_subtypes %}{{ resolution.tissue }} 亚型可判 {{ resolution.n_subtypes_ok }}/{{ resolution.n_subtypes }}{% if resolution.subtypes_ok %}（{{ resolution.subtypes_ok|join('、') }}）{% endif %}。{% endif %}这是基因层面的上限：不在 panel 内的 marker 无论表达多高都测不到，因此「未判出某亚型」不等于样本里没有这类细胞；真实可判数还可能因表达过低而更少，见「细胞注释」章的 marker 覆盖明细。</p>
+{% endif %}
+{{ howto('细胞级过滤：total_counts ≥ min_counts、n_genes ≥ min_genes、pct_ctrl ≤ max_pct_ctrl（NegProbe 类基因占比）。FOV 级把 counts 低于 ' ~ ((fov.low_threshold if fov else 110)) ~ ' 的细胞标记为低深度，再统计每个 FOV 的低深度比例、中位 counts 与负对照/DAPI。阈值来自本次参数快照。','分布图竖线是阈值，线外细胞被剔除；FOV 散点横轴为中位 counts、纵轴低深度比例，右上角表示深度低且背景高，应优先排查。保留比例与低深度 FOV 数用于判断是否调阈值。') }}
+{% if qc %}
+<table>
+<tr><th>指标</th><th>数值</th><th>说明</th></tr>
+<tr><td>细胞数（原始 → 保留）</td><td>{{ n_cells_raw }} → {{ n_cells }}</td><td>保留比例 {% if n_cells_raw %}约 {{ '%.1f'|format(n_cells / n_cells_raw * 100) }}%{% else %}—{% endif %}</td></tr>
+<tr><td>中位 counts / genes</td><td>{{ qc.median_counts_raw }} / {{ qc.median_genes_raw }}</td><td>过滤前原始分布中位数</td></tr>
+<tr><td>负对照比例</td><td>中位 {{ qc.median_pct_ctrl|round(1) }}%，P95 {{ qc.p95_pct_ctrl|round(1) }}%</td><td>过高提示背景污染</td></tr>
+<tr><td>过滤阈值</td><td>min_counts {{ qc.thresholds.min_counts }}，min_genes {{ qc.thresholds.min_genes }}，max_pct_ctrl {{ qc.thresholds.max_pct_ctrl }}%</td><td>来自本次参数快照</td></tr>
+</table>
+{% endif %}
+{% if panel_profile %}
+<p class="small"><strong>panel 与阈值是否匹配</strong>：本 panel 是 {{ panel_profile.panel_label }}（{{ panel_profile.n_genes }} 个基因）。本任务质控前 counts 中位 {{ panel_profile.median_counts }}、基因中位 {{ panel_profile.median_genes }}；本次阈值 min_counts = {{ panel_profile.min_counts }}（约为本任务中位的 {{ panel_profile.ratio }} 倍{% if panel_profile.habit_counts %}；按 1K 面板的常见做法，中位 2 倍约 {{ panel_profile.habit_counts }} counts{% endif %}）、min_genes = {{ panel_profile.min_genes }}。{% if panel_profile.ref_median_counts %}该档位的公开参照是 counts 中位 {{ panel_profile.ref_median_counts[0] }}–{{ panel_profile.ref_median_counts[1] }}、基因中位 {{ panel_profile.ref_median_genes[0] }}–{{ panel_profile.ref_median_genes[1] }}{% else %}该档位没有可引用的公开基准{% endif %}（{{ panel_profile.source }}）。{% if panel_profile.notes %}{{ panel_profile.notes|join('；') }}。{% endif %}<strong>这个比值是按本次分布算的</strong>：换一份样本中位数就变，阈值要跟着重算，不要照搬别处的数值。</p>
+{% endif %}
+{% if qc_band %}
+<p class="small"><strong>官方参考</strong><span>：CosMx 教程按 panel 档位给的是 1K 档 20–50、6K 档 50–100、WTx 档 100–200 counts，删除比例建议不超过 10%。</span>本次阈值 {{ qc_band.min_counts }}，实际删除 {{ qc_band.removal_pct }}%。<span>{% if qc_band.in_band and qc_band.within_cap %}阈值与删除比例都在参考范围内{% elif not qc_band.in_band and not qc_band.within_cap %}阈值和删除比例都超出参考范围{% elif not qc_band.in_band %}阈值不在参考范围，删除比例未超上限{% else %}阈值在参考范围，删除比例高于上限{% endif %}</span></p>
+{% endif %}
+{% if fov %}
+<table>
+<tr><th>FOV 质控</th><th>数值</th></tr>
+<tr><td>FOV 数</td><td>{{ fov.n_fov }}</td></tr>
+<tr><td>低深度阈值</td><td>{{ fov.low_threshold }} counts</td></tr>
+<tr><td>低深度细胞中位占比</td><td>{{ '%.1f'|format(fov.median_low_frac * 100) }}%</td></tr>
+<tr><td>低深度占比 &gt; 20% 的 FOV</td><td>{{ fov.n_fov_low_gt_20pct }} / {{ fov.n_fov }}</td></tr>
+{% if fov.coverage %}<tr><td>样本标注覆盖率</td><td>{{ fov.coverage.note or '未提供' }}</td></tr>{% endif %}
+</table>
+{% endif %}
+{{ fig(figures,'qc_dist','质控分布','细胞级 counts / genes / 负对照分布：竖线为过滤阈值，线外细胞被剔除；观察峰形可判断阈值是否切在合理位置。') }}
+{{ fig(figures,'fov_qc','FOV 质控','左图横轴为每个 FOV 的低深度细胞比例；右图横轴为中位 counts、纵轴低深度比例，右上角提示局部深度低且背景高。') }}
+
+{% set ns.n = ns.n + 1 %}
+<h2 id="s{{ ns.n }}">{{ ns.n }}. 降维与 Leiden 聚类</h2>
+{% if integrated %}
+<p class="desc">本任务启用了<strong>多样本整合</strong>：各样本先分别质控，再合并、做批次校正（{{ integration_s.method|default(integration.method) }}），在<strong>联合对象</strong>上降维并聚类。因此不再有「逐样本聚类」这一步，下面的簇号与注释都是联合分群的结果。</p>
+{{ howto('各样本 QC → 合并 → 按样本选高变基因 → 批次校正（' ~ (integration_s.method|default(integration.method)) ~ '）→ 联合 PCA/邻居图 → Leiden（resolution=' ~ (integration_s.resolution|default(integration.resolution)) ~ '）→ UMAP。','单样本内部的簇号不可与本章直接对比：批次校正改变了细胞间的相对距离，簇的划分依据是校正后的联合表达空间。整合前后批次混合程度见「整合」章的 ASW 与混合熵。') }}
+<table>
+<tr><th>项目</th><th>内容</th></tr>
+<tr><td>Leiden 簇数（联合）</td><td>{{ integration_s.n_clusters|default(cluster_labels|length) or '—' }}</td></tr>
+<tr><td>整合方法 / 参数</td><td>{{ integration_s.method|default('—') }}，resolution {{ integration_s.resolution|default(integration.resolution) }}，n_pcs {{ integration_s.n_pcs|default(integration.n_pcs) }}</td></tr>
+<tr><td>参与样本</td><td>{{ integration_s.samples|join('、') if integration_s.samples else dataset_ids|join('、') }}</td></tr>
+<tr><td>随机种子</td><td>{{ random_seed }}</td></tr>
+</table>
+<p class="follow">联合 UMAP（按样本 / 按簇）见「整合」一章；簇与初步标签对照见本节末尾。</p>
+{% else %}
+<p class="desc">质控后的表达矩阵经 PCA 降维、邻居图构建与 Leiden 聚类，得到数据驱动的细胞群。UMAP 是可视化投影，不直接决定簇的归属；簇数由分辨率等参数控制。</p>
+{{ howto('log1p 归一化至 1e4 → scale(max_value=10) → PCA（' ~ (cluster_cfg.n_pcs|default(30)) ~ ' 个成分、arpack）→ 15 近邻图 → Leiden（resolution=' ~ (cluster_cfg.resolution|default(0.8)) ~ '）→ UMAP 投影。分辨率越大簇越细。','左图颜色 = Leiden 簇编号，右图 = 按簇多数投票的初步类型。UMAP 轴无生物学单位；空间邻近只表示表达相似，不等于同一谱系。比较不同 resolution 下的簇数可判断分群粒度。') }}
+<table>
+<tr><th>项目</th><th>内容</th></tr>
+<tr><td>Leiden 簇数</td><td>{{ cluster_labels|length or '—' }}</td></tr>
+<tr><td>聚类参数</td><td>{% if cluster_cfg %}resolution {{ cluster_cfg.resolution|default('默认') }}，n_pcs {{ cluster_cfg.n_pcs|default('默认') }}{% else %}默认参数{% endif %}</td></tr>
+<tr><td>随机种子</td><td>{{ random_seed }}</td></tr>
+</table>
+{{ fig(figures,'umap_clusters','UMAP · 簇与初步类型','左图颜色 = Leiden 簇编号，右图 = 按簇多数投票的初步类型。UMAP 轴无生物学单位；空间邻近只表示表达相似。') }}
+{% endif %}
+{% if cluster_conf %}
+<h3>簇与初步标签对照</h3>
+<table><tr><th>簇</th><th>初步标签</th><th>最高分谱系（z）</th><th>次高分（z）</th><th>簇级判别边距</th><th>细胞数</th></tr>
+{% for c in cluster_conf %}
+<tr><td>{{ c.leiden }}</td><td>{{ c.label }}{% if c.override %}（人工复核）{% endif %}</td><td>{{ c.top1 }}（{{ '%.2f'|format(c.s1) }}）</td><td>{% if c.top2 %}{{ c.top2 }}（{{ '%.2f'|format(c.s2) }}）{% else %}—{% endif %}</td><td>{% if c.margin is not none %}{{ '%.2f'|format(c.margin) }}{% else %}—{% endif %}</td><td>{{ c.n }}</td></tr>
+{% endfor %}
+</table>
+{% if unresolved_note %}<p class="small">未定类的原因：{{ unresolved_note }}</p>{% endif %}
+{% if margin_sweep and margin_sweep.table %}
+<h3>注释阈值敏感度</h3>
+<table>
+<tr><th>min_margin</th>{% for t in margin_sweep.types %}<th>{{ t }}</th>{% endfor %}</tr>
+{% for r in margin_sweep.table %}<tr><td>{{ '%.2f'|format(r.margin) }}{% if r.margin == margin_sweep.current %}（本次）{% endif %}</td>{% for v in r.pct %}<td>{{ '%.1f'|format(v) }}%</td>{% endfor %}</tr>
+{% endfor %}
+</table>
+<p class="small">换阈值只改判定、不重算聚类，所以这张表回答的是「结论由数据决定，还是由阈值决定」。本次用 min_margin = {{ margin_sweep.current }}{% if margin_sweep.sensitive %}；变化超过 5 个百分点的谱系是 <strong>{{ margin_sweep.sensitive|join('、') }}</strong>（{% for t in margin_sweep.sensitive %}{{ t }} 从 {{ '%.1f'|format(margin_sweep.pct_by_type[t].values()|min) }}% 到 {{ '%.1f'|format(margin_sweep.pct_by_type[t].values()|max) }}%{% if not loop.last %}；{% endif %}{% endfor %}）。这类谱系的占比只能说「按当前阈值判出多少」，不能说「样本里有多少」——诊断判定与稳定性两章也按这个前提读{% else %}；在这组阈值下所有谱系的占比变化都小于 5 个百分点，结论不依赖阈值选择{% endif %}。本节与后面的<strong>「注释阈值标定」</strong>是同一份簇边距的两种问法：标定回答「阈值该定多少、在本样本上是否起作用」，本节回答「换阈值结论变多少」——两边对账即可交叉验证。</p>
+{% endif %}
+{% elif cluster_labels %}
+<h3>簇与初步标签对照</h3>
+<table><tr><th>簇</th><th>初步标签</th><th>簇级判别边距</th></tr>
+{% for c,label in cluster_labels.items() %}
+<tr><td>{{ c }}</td><td>{{ label }}</td><td>{{ '%.2f'|format(cluster_margins[c]) if c in cluster_margins else '—' }}</td></tr>
+{% endfor %}
+</table>
+{% endif %}
+
+{% set ns.n = ns.n + 1 %}
+<h2 id="s{{ ns.n }}">{{ ns.n }}. 细胞类型注释</h2>
+<p class="desc">注释以 marker 可检出性为主、簇间表达差异（判别边距）为依据，并过滤在 panel 中不可检出的 marker。{% if adj.marker_only %}本次按配置<strong>只做 marker 注释</strong>：参考转移与双方法裁决已跳过，最终构成即 marker 结论。{% elif not adj.transfer_used %}最终构成仅来自 marker 注释：参考转移本次未参与裁决，不能据此声称两法一致。{% else %}最终谱系构成来自 marker 与参考转移的裁决结果。{% endif %}本报告用到三种参考证据，强度与用途不同：<strong>参考证据 A｜参考转移</strong>（CellTypist 图谱，置信度足够时参与裁决）、<strong>参考证据 B｜同平台参考核对</strong>（同平台 profile 的相关性，只看粗谱系）、<strong>参考证据 C｜生成模型后验</strong>（簇级后验）。B、C 都不参与裁决。</p>
+{% if not transfer and atlas and atlas.reason %}
+<div class="note"><strong>参考转移本次被跳过。</strong>{{ atlas.reason }}{% if atlas.unavailable %}（不可用图谱：{{ atlas.unavailable|join('、') }}）{% endif %}
+因此本报告不提供双方法裁决对照；谱系结论只来自 marker 证据，参考转移的缺席不代表数据有问题。</div>
+{% endif %}
+{% if lineage_conf and lineage_conf.n_clusters %}
+<p class="small"><strong>谱系可信度（本任务 {{ lineage_conf.n_clusters }} 个簇）</strong>：{{ lineage_conf.counts.supported }} 个三层证据一致（marker + 同平台相关核对 + 生成模型后验），{{ lineage_conf.counts.conflict }} 个与参考<strong>冲突</strong>，{{ lineage_conf.counts.mixed }} 个参考方法之间不一致，{{ lineage_conf.counts.unassigned }} 个 marker 未定类，{{ lineage_conf.counts.unverified }} 个没有参考可核对。判定规则不做多数投票：参考一致才算支持，全都不一致记为冲突，一对一错记为 mixed；证据不足的簇不进结论、留给人工。</p>
+{% if lineage_conf.rows %}
+<table>
+<tr><th>簇</th><th>细胞数</th><th>marker 结论</th><th>相关核对</th><th>后验</th><th>判定</th></tr>
+{% for c in lineage_conf.rows[:10] %}
+<tr><td>{{ c.leiden }}</td><td>{{ c.n }}</td><td>{{ c.marker }}</td><td>{{ c.ref }}</td><td>{{ c.post }}</td><td>{% if c.status == 'conflict' %}<strong>冲突</strong>{% elif c.status == 'mixed' %}参考不一致{% elif c.status == 'unassigned' %}未定类{% else %}无参考{% endif %}</td></tr>
+{% endfor %}
+</table>
+{% endif %}
+{% endif %}
+
+{{ howto('在簇均表达上做基因 z-score；marker 簇间最大平均表达低于 1.0，或某谱系可用 marker 少于 2 个，即标记为“不可检出”。每簇用可用 marker 的 z 均值打分，margin = 第一高分 − 第二高分，低于 0.25 记 Unresolved；再用单细胞 score_genes 与随机 marker 零模型核对。','UMAP 颜色 = 最终谱系；cluster_margin 越亮表示簇归属越确定，per-cell margin 高于零模型说明信号非随机。DotPlot 点大小 = 检出比例、颜色 = 平均表达。marker 表为空表示该类型在此 panel 不可测，不能据此判定“不存在”。') }}
+{% if annotation %}
+<table>
+<tr><th>项目</th><th>内容</th></tr>
+<tr><td>检测方法</td><td>簇均表达基因 z-score + marker 可检出性过滤（{{ annotation.method }}）</td></tr>
+<tr><td>物种</td><td>{{ annotation.organism }}</td></tr>
+<tr><td>阈值</td><td>{% for k,v in annotation.thresholds.items() %}{{ k }}={{ v }}{% if not loop.last %}，{% endif %}{% endfor %}</td></tr>
+<tr><td>注释细胞数</td><td>{{ annotation.n_cells }}</td></tr>
+</table>
+{% endif %}
+{{ fig(figures,'umap_annotation','UMAP · 最终注释','左图颜色 = 最终谱系；中图 = 簇级判别边距（top1−top2，越亮越确定）；右图 = 单细胞级 margin 与随机 marker 零模型对照，高于噪声说明信号非随机。') }}
+{{ fig(figures,'marker_dotplot','Marker DotPlot','每个点是一个 marker：点大小 = 该谱系内检出细胞比例，颜色深浅 = 平均表达强度。用于核对“为什么这个簇被判为该谱系”。') }}
+{% if annot_extra and (annot_extra.assayable or annot_extra.not_assayable) %}
+<h3>本次 panel 的注释覆盖面</h3>
+<table><tr><th>类别</th><th>谱系（可用 marker 数）</th></tr>
+<tr><td>可判定</td><td>{% for k,v in annot_extra.assayable.items() %}{{ k }}（{{ v|length }}）{% if not loop.last %}、{% endif %}{% endfor %}{% if not annot_extra.assayable %}—{% endif %}</td></tr>
+<tr><td>不可判定</td><td>{% for k,v in annot_extra.not_assayable.items() %}{{ k }}（{{ v|length }}）{% if not loop.last %}、{% endif %}{% endfor %}{% if not annot_extra.not_assayable %}—{% endif %}</td></tr>
+{% if annot_extra.detectability and annot_extra.detectability.rescued %}
+<tr><td>按检出率放行</td><td>{{ annot_extra.detectability.rescued|join('、') }}</td></tr>
+{% endif %}
+</table>
+{% if marker_cover %}<p class="small"><strong>本 panel 的 marker 覆盖</strong>：{{ marker_cover }}</p>{% endif %}
+<p class="small">「可判定」= 该谱系在本 panel 内至少有 {{ annot_extra.thresholds.min_markers|default(2) }} 个 marker 的簇间最大平均表达 ≥ {{ annot_extra.thresholds.min_marker_expr|default(1.0) }}，或检出率满足 {{ annot_extra.thresholds.min_contrast|default(3.0) }} 倍对比与 {{ '%.1f'|format((annot_extra.thresholds.min_marker_detect|default(0.05)) * 100) }}% 下限。<strong>「不可判定」是 panel 限制，不等于样本里没有这类细胞</strong>：CosMx 靶向 panel 只有几百到一千个基因，T/B 细胞常用 marker（CD3E、MS4A1）常常不在其中，或表达量低于可检出水平。写结论时要说明这一点，不要把它读成生物学缺失。</p>
+{% endif %}
+{% if calib %}
+<h3>阈值标定：这两个数到底改变了什么</h3>
+<table><tr><th>阈值</th><th>本次取值</th><th>标定结果</th><th>怎么读</th></tr>
+<tr><td>min_margin</td><td>{{ calib.current_min_margin }}</td>
+<td>建议 {{ calib.suggested_min_margin }}；{% if calib.threshold_binding %}约束生效，最小簇 margin = {{ calib.min_margin_observed }}{% else %}<strong>非约束</strong>：最小簇 margin = {{ calib.min_margin_observed }}，已经高于该阈值{% endif %}</td>
+<td>{% if calib.threshold_binding %}当前值之下确有簇被判为 Unresolved，调它会直接改变谱系构成。{% else %}本样本上把这个值改到 {{ calib.min_margin_observed }} 以下，不会有任何簇改变判定——它此刻不起作用，不是「选对了」。{% endif %}</td></tr>
+{% if calib.marker_expr %}{% set m = calib.marker_expr %}
+<tr><td>min_marker_expr</td><td>{{ m.current_min_marker_expr }}</td>
+<td>可用 marker {{ m.at_current.usable_markers }} 个，可判定 {{ m.at_current.n_types_assayable }} 类；
+{% if m.ceiling_is_scan_limit %}扫描区间内再往上调，没有任何谱系掉出{% else %}上调到 {{ m.first_lost_above.threshold }} 时 {{ m.first_lost_above.types|join('、') }} 会掉出{% endif %}</td>
+<td>{% if m.regain_below %}下调才会改变结论：{% for g in m.regain_below %}降到 {{ g.becomes_assayable_at }} 及以下 {{ g.type }} 才重新可判定{% if not loop.last %}；{% endif %}{% endfor %}。也就是说当前值把这几类挡在了「不可判定」一侧。{% else %}上下调整都不会改变可判定的谱系集合，本样本上这个值有充分余量。{% endif %}</td></tr>
+{% endif %}
+</table>
+{{ fig(calib_figs,'calib_margin','min_margin 标定','左：簇间判别边距分布，虚线为当前阈值、实线为建议阈值——阈值落在簇堆里说明它是随手挑的，落在空档里才稳。右：阈值每上移一档，被丢掉的细胞比例。') }}
+{% if calib.marker_expr %}{{ fig(calib_figs,'calib_marker_expr','min_marker_expr 标定','左：阈值—可用 marker 数（台阶）与可判定谱系数（右侧轴）。右：每个 marker 的簇间最大均值按谱系分行，虚线左侧即被表达门槛判为不可检出的一批；菱形是按检出率放行、不受该阈值影响的 marker。') }}{% endif %}
+{% if calib.generated_at %}<p class="small">标定产物生成于 {{ calib.generated_at }}{% if calib.stale %}；<strong>它与当前 revision 的阈值或簇数对不上</strong>，很可能来自更早的一次运行——只作参考，不要当作本 revision 的标定结论{% endif %}。</p>{% endif %}
+<p class="small">标定只回答「这个阈值对结论的影响有多大」，不回答「哪个值生物学正确」——没有金标准时后者不可解。产物见 <code>modules/annot_calib/{{ calib_job }}/</code>，含逐阈值曲线 <code>calib_margin.csv</code>、<code>calib_marker_expr.csv</code>。</p>
+{% endif %}
+{% if annot_extra and annot_extra.tissue_lineages %}
+<p class="small">本次按组织（{{ annot_extra.tissue }}）额外启用了 {{ annot_extra.tissue_lineages|join('、') }} 这 {{ annot_extra.tissue_lineages|length }} 个父谱系：这些实质细胞不在通用八类里，早先版本会把它们硬塞进最接近的一类（星形胶质判成成纤维、神经元无处安放），那是<strong>错标</strong>而不是「不够精确」。只有在组织确定时才会启用，未指定组织的样本行为与以前一致。</p>
+{% endif %}
+{% if annot_extra and annot_extra.override and annot_extra.override.n_overridden %}
+<h3>人工复核</h3>
+<table><tr><th>簇</th><th>算法原判</th><th>人工改为</th><th>锁定</th></tr>
+{% for c in annot_extra.override.changes %}<tr><td>{{ c.cluster }}</td><td>{{ c.from }}</td><td>{{ c.to }}</td><td>{{ '是' if c.locked else '否' }}</td></tr>{% endfor %}
+</table>
+<p class="small">共 {{ annot_extra.override.n_overridden }} 个簇的标签由人工覆盖（来源：{{ annot_extra.override.source or '人工提交的覆盖记录' }}）。这属于形态学判断，不是模型输出；「锁定」表示后续重跑仍按人工结论，不会被算法改回。原始算法判读保留在 cluster_scores.csv 的 score 列中，可逐簇复核。</p>
+{% endif %}
+{% if annot_extra and annot_extra.smoothing and annot_extra.smoothing.enabled %}
+<h3>细胞级标签的空间平滑</h3>
+<p class="small">细胞级标签做了空间邻域平滑（k = {{ annot_extra.smoothing.k }}，多数占比下限 {{ annot_extra.smoothing.min_share }}）：{{ annot_extra.smoothing.n_changed }} 个细胞（{{ annot_extra.smoothing.pct_changed }}%）的细胞级标签被邻居改写，簇级判定<strong>未改动</strong>。平滑只用于降噪与出图，本节所有簇级结论仍按未平滑的判读给出。</p>
+{{ fig(figures,'spatial_smoothing','平滑前后对照（空间坐标）','左：平滑前的细胞级标签；中：平滑后；右：被改写的细胞。改写点应当集中在谱系交界处——若成片出现在某一区域内部，说明平滑半径大于组织结构尺度，该次平滑结果不宜用于定量比较。') }}
+{% endif %}
+{% if annot_extra and annot_extra.subtype_counts %}
+<h3>亚型细分</h3>
+<table><tr><th>亚型</th><th>父谱系</th><th>细胞数</th></tr>
+{% for s in annot_extra.subtype_counts %}<tr><td>{{ s.subtype }}</td><td>{{ s.parent or '—' }}</td><td>{{ s.n }}</td></tr>{% endfor %}
+{% if annot_extra.n_unspecified %}<tr><td>未细分到亚型</td><td>—</td><td>{{ annot_extra.n_unspecified }}</td></tr>{% endif %}
+</table>
+<p class="small">亚型只在父谱系已判定的簇内细分（组织 = {{ annot_extra.tissue or '未指定' }}，物种 = {{ annot_extra.species or '按 panel 推断' }}）。本次 {{ annot_extra.subtype_total }} 个候选亚型中有 {{ annot_extra.subtype_measurable }} 个的 marker 在本 panel 内可测{% if annot_extra.subtype_gaps %}，其余 {{ annot_extra.subtype_gaps|length }} 个（{{ annot_extra.subtype_gaps|join('、') }}）因 marker 缺失未能判定{% endif %}。未列出的亚型属于面板测不到，不是样本中不存在。</p>
+{% if annot_extra.single_subtype %}<p class="small">其中 {{ annot_extra.single_subtype|length }} 个父谱系在本 panel 上只有一种亚型可测（{% for s in annot_extra.single_subtype %}{{ s.parent }}/{{ s.subtype }}{% if not loop.last %}、{% endif %}{% endfor %}）。这类情形没有「两种亚型比高低」的竞争可言，改用单侧阈值：该亚型的簇级得分高出跨簇平均至少 {{ annot_extra.thresholds.single_subtype_z }} 个标准差的簇才命名（{% for s in annot_extra.single_subtype %}{% if s.n_clusters %}{{ s.subtype }} 命名 {{ s.n_assigned }}/{{ s.n_clusters }} 个簇{% else %}{{ s.subtype }} 本次无该谱系的簇{% endif %}{% if not loop.last %}、{% endif %}{% endfor %}）。未命中的簇保留父谱系名——那是「marker 在 panel 里、但表达没过阈值」，与「panel 没测」是两回事。</p>
+{% endif %}
+{% if figures.get('umap_subtype') %}{{ fig(figures,'umap_subtype','UMAP · 亚型','在父谱系内部再聚一次，颜色为亚型；只在父谱系已判定的簇上细分，未定簇不会硬塞亚型。') }}{% endif %}
+{% if figures.get('subtype_dotplot') %}{{ fig(figures,'subtype_dotplot','亚型 marker 点图','每个点是一个亚型 marker：大小 = 检出比例，颜色 = 平均表达。用来核对亚型判定的依据。') }}{% endif %}
+{% endif %}
+{% if marker_lines %}
+<h3>Marker 依据（按细胞数排序）</h3>
+<table><tr><th>谱系</th><th>细胞数</th><th>可用 marker</th></tr>
+{% for m in marker_lines %}<tr><td>{{ m.lineage }}</td><td>{{ m.n }}</td><td>{{ m.markers }}</td></tr>{% endfor %}
+</table>
+<p class="small">细胞数与 marker 为「—」表示该谱系在本 panel 内可用 marker 不足（少于 {{ annotation.thresholds.min_markers|default(2) }} 个，或簇间最大平均表达过低），属于<strong>面板限制</strong>，不能据此认为样本中不存在该类型细胞。</p>
+{% endif %}
+{% if de and de.n_groups_analysed %}
+<h3>Marker 证据（该群 vs 其余）</h3>
+<p class="small">这一段是上面注释判定的<strong>直接依据</strong>：每个焦点类型与其余全部细胞比较，列出特征基因。它由扩展模块「差异表达」产出，因此只有在该任务上跑过这个模块才会出现。双侧 Wilcoxon 秩和检验 + Benjamini–Hochberg 校正，logFC = 组内均值 − 组外均值（log1p 尺度）。<strong>q 值只用来看排序</strong>——单样本内的细胞不是独立重复（同一批细胞既在组内、又在对照组里），这类比较的 p 值不能当推断结论用（Squair 2021；Murphy &amp; Skene 2022）。要做有推断意义的组间比较，必须以样本为单位聚合成 pseudobulk。</p>
+{{ fig(de_figs,'de_volcano','Marker 火山图 · 各焦点类型 vs 其余','横轴 logFC（log1p 尺度），纵轴 −log10 q；红 = 上调、蓝 = 下调，虚线为 q=0.05 与 |logFC| 阈值。标题下的小字列出最强上调/下调基因，q 值在 1e-100 处截断。') }}
+{% if de.groups %}
+<table><tr><th>细胞类型</th><th>细胞数</th><th>上调</th><th>下调</th><th>检验基因数</th><th>代表上调基因</th><th>代表下调基因</th></tr>
+{% for g in de.groups %}<tr><td>{{ g.group }}</td><td>{{ g.n_cells }}</td><td>{{ g.n_sig_up }}</td><td>{{ g.n_sig_down }}</td><td>{{ g.n_tested }}</td><td>{{ g.top_up }}</td><td>{{ g.top_down }}</td></tr>{% endfor %}
+</table>
+{% endif %}
+{{ fig(de_figs,'de_heatmap','代表基因 × 焦点类型','每行是一个代表差异基因，格子数值为该类型内的平均 log1p 表达，颜色按行 z-score 标准化（看组间特异性，不看绝对量）。') }}
+<p class="small">逐基因结果在 <code>{{ de_job }}</code>/de_genes.csv（按 q 值排序，每组保留前 200 个）。「长在哪里改变了表达」是另一个问题，见「空间感知差异」一章。</p>
+{% else %}
+{# 不建标题：没跑模块就不该凭空长一节（见 test_report_skips_module_chapters_when_absent）。
+   但也不能默默少一段证据，否则「没有证据表」会被读成「没有差异」。 #}
+{% if de %}
+<p class="small"><strong>关于「群 vs 其余」的 marker 证据</strong>：本次没有可比较的焦点类型。「差异表达」模块已运行过（产物在 <code>modules/diff_expr/{{ de_job }}</code>），但按当前阈值没有得到满足条件的类型——常见原因是某类型细胞数太少，或该类型在 panel 内可用 marker 不足。上面的谱系判定仍然成立，只是缺一份逐基因对照表，不要读成「这些类型之间没有差异」。</p>
+{% else %}
+<p class="small"><strong>关于「群 vs 其余」的 marker 证据</strong>：本次没有这张表。它由扩展模块「差异表达」产出，而本任务没有运行过该模块。上面的谱系判定仍然成立（依据是簇均表达 z-score 与 marker 可检出性），但缺一份可逐基因核对的对照——写结论时不要把「没有证据表」读成「没有差异」。要补上，到「扩展分析」对同一任务运行「差异表达（Marker 证据 + 界面）」，产物会回填到本章。</p>
+{% endif %}
+{% endif %}
+
+{% if annot_extra.custom_markers and annot_extra.custom_markers.types %}
+<p class="small">自定义 marker 表：{% if annot_extra.custom_markers.mode == 'replace' %}整表替换内置表{% else %}并入内置表（同名类型以自定义为准）{% endif %}，共 {{ annot_extra.custom_markers.types|length }} 类（来源：<code>{{ annot_extra.custom_markers.source }}</code>）。这些类型的判定依据是<strong>用户提供的 marker</strong>，不是内置组织表；更换 marker 表会改变谱系构成，跨数据集比较时尤其要固定。</p>
+{% endif %}
+{% if composition %}
+<h3>最终谱系构成{% if not adj.marker_only and adj.transfer_used %}（已含参考转移裁决）{% endif %}</h3>
+<table><tr><th>谱系</th><th>细胞数</th><th>占比</th></tr>
+{% for c in composition %}<tr><td>{{ c.lineage|lineage }}</td><td>{{ c.n }}</td><td>{{ c.pct }}%</td></tr>{% endfor %}
+</table>
+{% if adj.marker_only %}
+<p class="small">本表是<strong>纯 marker 注释</strong>的结果：本次按配置跳过了参考转移（CellTypist）与双方法裁决（见「参数」一章的「裁决方法」）。因此这里没有第二份独立证据，也没有冲突检测——两法打架时原本会被标为 <code>conflict</code> 的簇，现在会直接以 marker 结论出现。要补回这部分证据，把「裁决方法」改回「双方法」并重跑「注释 → 裁决」。</p>
+{% elif not adj.transfer_used %}
+<p class="small">本表是<strong>仅 marker 注释</strong>的结果：本次没有可用的参考转移证据进入裁决（原因见任务执行记录或参考转移说明）。因此这里没有第二份独立证据，也没有冲突检测——两法打架时原本会被标为 <code>conflict</code> 的簇，现在会直接以 marker 结论出现。</p>
+{% else %}
+<p class="small">本表是 marker 注释与参考转移裁决合并后的最终结果，不是纯 marker 结果：{% if transfer %}裁决规则与逐簇对照见「参考转移与双方法裁决」一章。{% endif %}未定类是两种方法都未能给出明确谱系的细胞，通常来自表达量不足或处于谱系边界的细胞，不应计入任何类型的比例。</p>
+{% endif %}
+{% endif %}
+
+{% if refcheck and refcheck.n_types %}
+<h3>参考证据 B｜同平台参考核对（不参与裁决）</h3>
+<p class="small">用厂商从同平台数据导出的 {{ refcheck.n_types }} 个细胞类型表达 profile 与本任务的簇表达做 Spearman 相关，只核对<strong>粗谱系</strong>。它与参考转移的区别：profile 与本数据同平台，没有跨平台尺度差，所以相关性可用；但它没有概率语义，<strong>不进入裁决，也不给亚型结论</strong>。覆盖：本 panel 的 {{ refcheck.coverage.n_shared }}/{{ refcheck.coverage.n_panel }} 个基因（{{ refcheck.coverage.pct }}%）。{% if refcheck.scale == 'zscore' %}本任务只有标准化后的联合对象（没有原始 counts 层），相关系数按秩计算，结论仅作方向参考。{% endif %}</p>
+<table>
+<tr><th>簇</th><th>细胞数</th><th>最相似类型</th><th>相关系数</th><th>与第二名之差</th><th>参考粗谱系</th><th>marker 结论</th><th>一致</th></tr>
+{% for c in refcheck.clusters[:12] %}
+<tr><td>{{ c.leiden }}</td><td>{{ c.n }}</td><td>{{ c.top }}</td><td>{{ c.r }}</td><td>{{ c.gap }}</td><td>{{ c.coarse }}</td><td>{{ c.marker if c.marker and c.marker not in ('nan','') else '—' }}</td><td>{% if c.agree is none %}—{% elif c.agree %}是{% else %}否{% endif %}</td></tr>
+{% endfor %}
+</table>
+<p class="small">有 marker 结论的簇里 {{ refcheck.agreement.hit }}/{{ refcheck.agreement.n }} 个粗谱系一致；最相似与次相似类型之差仅 {{ refcheck.gap_min }}–{{ refcheck.gap_max }}，说明这些类型在本 panel 上高度共线。<strong>结论只到大类</strong>：粗谱系可用于交叉核对，具体类型（亚型）不作判定。</p>
+{% endif %}
+
+{% if post_typing and post_typing.n_types %}
+<h3>参考证据 C｜生成模型后验（不参与裁决）</h3>
+<p class="small">把细胞 counts 看成「背景 + 类型 profile × 信号」的多项分布，逐细胞算每个类型后验，再用 EM 更新类型丰度先验（{{ post_typing.model_note }}）。两个已知近似：背景按基因均匀（未做逐基因探针效率标定，本任务背景约 {{ post_typing.background.pct_ctrl_median }}% counts）、信号强度按细胞总 counts 归一。覆盖 {{ post_typing.coverage.n_shared }}/{{ post_typing.coverage.n_panel }} 个基因（{{ post_typing.coverage.pct }}%）。</p>
+<p class="small"><strong>怎么读</strong>：单细胞最大后验中位 {{ post_typing.posterior.median_max }}、≥0.8 占 {{ post_typing.posterior.pct_ge_0_8 }}%，看起来很高，但<strong>簇内纯度只有 {{ post_typing.posterior.cluster_purity_median }}</strong>——同一簇的细胞在若干相近类型之间分票。因此只能按<strong>簇</strong>看（下表），<strong>不要拿单细胞后验阈值当判据</strong>；这也是为什么它不进入裁决。</p>
+<table>
+<tr><th>簇</th><th>细胞数</th><th>簇均后验最高的类型</th><th>簇均后验</th><th>与第二名之差</th><th>簇内纯度</th><th>marker 结论</th><th>一致</th></tr>
+{% for c in post_typing.clusters[:12] %}
+<tr><td>{{ c.leiden }}</td><td>{{ c.n }}</td><td>{{ c.top }}</td><td>{{ c.posterior }}</td><td>{{ c.gap }}</td><td>{{ c.purity }}</td><td>{{ c.marker if c.marker and c.marker not in ('nan','') else '—' }}</td><td>{% if c.agree is none %}—{% elif c.agree %}是{% else %}否{% endif %}</td></tr>
+{% endfor %}
+</table>
+<p class="small">有 marker 结论的簇里 {{ post_typing.agreement.hit }}/{{ post_typing.agreement.n }} 个粗谱系一致。与「同平台参考核对」的区别：那里是相关性的排序，这里是概率式的似然；两者一致时粗谱系更稳，两者不一致时说明该簇在 profile 空间本身模糊——实际分歧多集中在细胞数少、marker 证据弱或近缘谱系（如浆细胞与 B 细胞）的簇，此时应回到 marker 与人工复核，不要用参考结论覆盖。</p>
+{% endif %}
+
+{% if transfer and not adj.marker_only %}
+{% set ns.n = ns.n + 1 %}
+<h2 id="s{{ ns.n }}">{{ ns.n }}. 参考转移与双方法裁决</h2>
+<p class="desc">该支线将本数据与参考模型比对，为簇提供独立标签。转移置信度低或与 marker 冲突时，不覆盖 marker 注释；裁决逻辑见下表与「诊断与质量判定」一章。</p>
+{{ howto('CellTypist 模型只用 panel 与模型的共有基因打分；逐细胞取分数最高的细类标签，映射到粗谱系后按簇多数表决（参考图谱细类常有上百个且分布偏斜，按概率求和会偏向类数最多的谱系），得票最多的粗谱系与其中最高票细类作参考标签，再与 marker 粗谱系比较。裁决规则：marker margin ≥ 0.25 且与参考一致 → high；margin 偏低 → medium；marker 未决而参考可判 → low；两者明确冲突 → 保留 marker 并标 conflict。','柱高 = 该簇中投给最多参考粗谱系的细胞占比；绿色 = 与 marker 粗分类一致，橙色 = 不一致。中位置信度很低（如低于 0.1）时细类标签只作参考；conflict 与 low 的簇需人工复核，不能直接写入结论。') }}
+{% if transfer_usable %}
+<table>
+<tr><th>项目</th><th>内容</th></tr>
+<tr><td>参考模型</td><td>{{ transfer.model }}</td></tr>
+{% if transfer.models and transfer.models|length > 1 %}
+<tr><td>多模型共识</td><td>{{ transfer.models|length }} 张图谱投票（{% for m in transfer.models %}{{ m.model }}{% if m.compartment_only %} · 仅免疫区室{% endif %}{% if not loop.last %}；{% endif %}{% endfor %}）</td></tr>
+<tr><td>拿标簇 / 一致度</td><td>{{ transfer.n_clusters_with_evidence|default(0) }} / {{ transfer.n_clusters_total|default(0) }} 个簇拿到共识标签{% if transfer.cluster_level_agreement_coarse is not none %}，簇级一致率 {{ '%.0f'|format(transfer.cluster_level_agreement_coarse * 100) }}%{% endif %}{% if transfer.mean_consensus_agreement %}，平均投票一致度 {{ '%.0f'|format(transfer.mean_consensus_agreement * 100) }}%{% endif %}</td></tr>
+{% if transfer.compartment_only_run %}
+<tr><td>投票范围</td><td>仅免疫谱系簇参与（本次只用了泛组织免疫图谱）</td></tr>
+{% endif %}
+{% endif %}
+{% if atlas %}
+<tr><td>图谱与样本匹配</td><td>{{ atlas.level_label }}{% if atlas.note %} · {{ atlas.note }}{% endif %}</td></tr>
+<tr><td>选择依据</td><td>{{ atlas.reason }}</td></tr>
+{% endif %}
+<tr><td>特征重叠</td><td>{{ transfer.n_overlap }} / {{ transfer.n_model_features }}</td></tr>
+<tr><td>参考标签数</td><td>{{ transfer.n_labels }}</td></tr>
+<tr><td>细胞中位置信度</td><td>{{ '%.3f'|format(transfer.median_cell_confidence) }}</td></tr>
+<tr><td>簇级粗分类一致率</td><td>{% if transfer.cluster_level_agreement_coarse is not none %}{{ '%.1f'|format(transfer.cluster_level_agreement_coarse * 100) }}%{% else %}不可用（本样本无可比簇）{% endif %}</td></tr>
+</table>
+{{ fig(figures,'transfer_bars','参考转移','横轴为 Leiden 簇，柱高为该簇 top1 参考标签的概率 share；文字标注参考细类与粗谱系，绿色 = 与 marker 一致，橙色 = 不一致。') }}
+{% if figures.get('transfer_models') %}{{ fig(figures,'transfer_models','多模型对照','每簇一组柱，颜色区分图谱；右侧文字为该簇的共识粗谱系，破折号 = 没有图谱投出有效票（区室专用图谱不判上皮/间质簇），灰底行不计入一致率。') }}{% endif %}
+{% if transfer.by_cluster %}
+<h3>逐簇对照{% if transfer.by_cluster|length > 12 %}（前 12 簇，共 {{ transfer.by_cluster|length }} 簇）{% endif %}</h3>
+<table><tr><th>簇</th><th>细胞数</th><th>参考标签</th><th>粗谱系占比</th><th>粗分类</th><th>marker 标签</th><th>一致</th></tr>
+{% for b in transfer.by_cluster[:12] %}
+<tr><td>{{ b.leiden }}</td><td>{{ b.n }}</td><td>{{ b.label }}</td><td>{{ '%.1f'|format(b.share * 100) }}%</td><td>{{ b.coarse }}</td><td>{{ b.marker_label if b.marker_label and b.marker_label not in ('Unassigned','None','nan') else '—' }}</td><td>{{ '是' if b.agree else '否' }}</td></tr>
+{% endfor %}
+</table>
+{% endif %}
+{% else %}
+{# 没有可用图谱时**不渲染空表与空图**：一张每行都是 0.0%、参考标签为空的表，
+   读者只会以为程序坏了。这里改成「为什么没有 + 影响是什么 + 怎么补」。 #}
+<div class="note"><strong>本章没有参考结果，原因已定位，不是程序失败。</strong>{{ transfer_note }}</div>
+<table>
+<tr><th style="width:150px">项目</th><th>说明</th></tr>
+<tr><td>参考图谱匹配</td><td>{% if atlas %}{{ atlas.level_label }}{% if atlas.unavailable %}（配置里写的 {{ atlas.unavailable|join('、') }} 不在 CellTypist 已发布的图谱中，已忽略）{% endif %}{% else %}未匹配到{% endif %}</td></tr>
+{% if atlas and atlas.reason %}<tr><td>判定依据</td><td>{{ atlas.reason }}</td></tr>{% endif %}
+<tr><td>是否参与裁决</td><td>否。本次注释结论全部来自 marker 证据，没有与参考标签合并</td></tr>
+<tr><td>对结论的影响</td><td>谱系构成、差异分析、空间分析都不受影响；缺的只是「第二种方法的一致性交叉核对」</td></tr>
+</table>
+<p class="small">为什么不硬凑一个结果：CosMx 是靶向 panel（几百到一千个基因），把邻近组织的全转录组图谱套上来只会得到接近随机的打分——历史上正是这样产出过「中位置信度 0.08、跨簇一致率 12%」却仍被当成参考转移展示的结果，那种数字比没有更误导。要补上这一环有三条路：① 用自有该组织的 scRNA-seq 参考训练并导出 CellTypist 模型，放到 <code>~/.celltypist/data/models/</code> 后在本章自动可用；② 在「参考模型」参数里显式指定一张与该 panel 基因重叠足够的图谱，并接受它只作粗核对；③ 用同平台导出的细胞类型 expression profile（例如 CosMx 原生的 1k/6k panel profile），它没有跨平台尺度差，适合做粗谱系核对。判定依据记在 <code>参考选择记录</code>。</p>
+<p class="small"><strong>参考注释能做与不能做的边界</strong>：<em>粗谱系</em>（如上皮 / 基质 / 髓系 / 淋巴 / 内皮）可以拿来交叉核对；<em>细类</em>（亚型）<strong>不作判定</strong>——亚型特异的判别信息多半落在本 panel 覆盖的基因之外，换算法也造不出 panel 里没有的证据；<em>概率阈值</em>不适用——判别式模型给出的 probability 不是校准后验，把某个固定值（如 0.8）当门槛没有意义。因此本章若给出参考结果，只作方向核对，不进入裁决。</p>
+{% endif %}
+{% endif %}
+
+{% if integration_s and integration_s.status == 'ok' %}
+{% set ns.n = ns.n + 1 %}
+<h2 id="s{{ ns.n }}">{{ ns.n }}. 多样本整合</h2>
+<p class="desc">当一次分析包含多个样本时，整合模块把各样本放进同一表达空间，用于比较样本间的细胞群构成差异。每个样本先按同一阈值做细胞级 QC，再合并、按样本选择高变基因、用 {{ integration_s.method }} 校正批次，最后联合聚类与 UMAP。</p>
+{{ howto('逐样本 QC（min_counts=' ~ integration.min_counts ~ '/min_genes=' ~ integration.min_genes ~ '/max_pct_ctrl=' ~ integration.max_pct_ctrl ~ '）→ 合并 → normalize_total + log1p → ' ~ ('按样本分批选高变基因（' ~ integration_s.n_hvg ~ ' 个）' if (integration_s.hvg_applied is not defined or integration_s.hvg_applied) else ('使用全部基因（' ~ integration_s.n_hvg ~ ' 个，小 panel 不做 HVG 筛选）')) ~ ' → scale → PCA（' ~ integration_s.n_pcs ~ ' 主成分）→ ' ~ integration_s.method ~ ' 校正 → 15 近邻图 → Leiden（resolution=' ~ integration_s.resolution ~ '）→ UMAP。整合质量用两个指标衡量：batch ASW（样本标签在嵌入空间的可分性，越低越混合）与簇内样本混合熵（1 = 每个簇内样本比例完全均匀）。','左图按样本着色：不同颜色应在同一细胞群里充分交叠，若各自成岛说明校正不足或样本间存在真实生物学差异。右图按联合聚类着色。表格给出每个簇中各样本的占比：某簇几乎只来自一个样本时，需回到诊断判断是样本特异性细胞群还是批次效应。') }}
+<table>
+<tr><th>项目</th><th>内容</th></tr>
+<tr><td>整合方法</td><td>{{ integration_s.method }}{% if integration_s.note %}（{{ integration_s.note }}）{% endif %}</td></tr>
+<tr><td>参与样本</td><td>{{ integration_s.samples|join(', ') }}{% if integration_s.missing_samples %}（缺失：{{ integration_s.missing_samples|join(', ') }}）{% endif %}</td></tr>
+<tr><td>细胞数 / 高变基因</td><td>{{ integration_s.n_cells }} / {{ integration_s.n_hvg }}{% if integration_s.n_genes_total %}（面板共 {{ integration_s.n_genes_total }} 个基因{% if integration_s.hvg_applied is defined and integration_s.hvg_applied == false %}，未做 HVG 筛选{% endif %}）{% endif %}</td></tr>
+<tr><td>批次键</td><td>{{ integration_s.batch_key }}（同键样本被视为同一批次做校正）</td></tr><tr><td>联合簇数</td><td>{{ integration_s.n_clusters }}</td></tr>
+{% if integration_s.design_check %}<tr><td>设计核对（分组 vs 批次）</td><td>{{ integration_s.design_check.detail }}{% if integration_s.design_check.confounded %}。<strong>分组与批次/样本完全混杂，组间差异无法与批次或个体效应分开：请勿据此下组间结论；需为每组增加独立样本（至少 2 个，建议 3 个以上）并让批次在组间交叉后重跑。</strong>{% endif %}</td></tr>{% endif %}
+<tr><td>batch ASW（校正前 → 后）</td><td>{{ integration_s.batch_asw_before if integration_s.batch_asw_before is not none else '—' }} → {{ integration_s.batch_asw_after if integration_s.batch_asw_after is not none else '—' }}</td></tr>
+<tr><td>簇内样本混合熵</td><td>{{ integration_s.mixing_entropy if integration_s.mixing_entropy is not none else '—' }}</td></tr>
+</table>
+{{ fig(figures,'integration_umap','整合后 UMAP','左图按样本着色，右图按联合 Leiden 簇着色；样本颜色在同一细胞群内交叠越好，说明批次校正越充分。') }}
+{% if integration_s.per_sample %}
+<h3>各样本细胞数</h3>
+<table><tr><th>样本</th><th>原始细胞</th><th>QC 通过</th><th>通过率</th><th>参与整合</th><th>中位 counts</th><th>中位负对照占比</th></tr>
+{% for sid, st in integration_s.per_sample.items() %}
+<tr><td>{{ sid }}</td><td>{{ st.n_cells_raw }}</td><td>{{ st.n_cells_kept }}</td>
+<td>{{ '%.1f'|format(st.n_cells_kept / st.n_cells_raw * 100) if st.n_cells_raw else '—' }}%</td>
+<td>{{ st.n_cells_used }}{% if st.subsampled %}（下采样）{% endif %}</td>
+<td>{{ '%.0f'|format(st.median_counts) }}</td>
+<td>{{ '%.1f'|format(st.median_pct_ctrl) }}%</td></tr>
+{% endfor %}
+</table>
+<p class="desc">注意通过率差异：同一套阈值下各样本的通过率本应接近。若某样本明显偏低，多数情况是负对照占比（最右列）高于 <code>max_pct_ctrl</code>，说明该切片存在背景噪声或组织自发荧光，而不是细胞真的少；这类样本参与整合时应作为批次变量处理，结论上要标注其细胞数偏少带来的不确定性。</p>
+<p class="desc">整合阶段对每个样本重新做细胞级 QC，阈值取 <code>integration</code> 段的 min_counts={{ integration.min_counts }} / min_genes={{ integration.min_genes }} / max_pct_ctrl={{ integration.max_pct_ctrl }}{% if qc and qc.thresholds and (qc.thresholds.min_counts != integration.min_counts or qc.thresholds.max_pct_ctrl != integration.max_pct_ctrl) %}，<strong>与「数据接入与质控」一章的阈值不同</strong>；因此同一主样本在两处的通过细胞数会不一致，比较时以本章为准{% else %}，与「数据接入与质控」一章完全一致，两处的通过细胞数应当相同{% endif %}。</p>
+{% if integration_s.mixing_entropy is not none and integration_s.mixing_entropy < 0.5 %}
+<div class="note"><strong>整合效果有限：簇内样本混合熵仅 {{ integration_s.mixing_entropy }}（1 表示每个簇内样本比例完全均匀）。</strong>配合上表可以看出多数联合簇几乎只来自一个样本，说明校正后仍以样本分层为主。这有两种可能：样本间存在真实的生物学差异（如不同病人、不同处理），或批次过强而 Harmony 的校正力度不足（可提高 <code>harmony_theta</code> 后重跑）。因此跨样本的构成比较只能作趋势参考，不能据此得出「某类细胞在样本 A 更多」的定量结论。</div>
+{% endif %}
+{% endif %}
+{% if integration_matrix %}
+<h3>各簇的样本构成（%）{% if integration_matrix|length > 15 %}（前 15 簇，共 {{ integration_matrix|length }} 簇）{% endif %}</h3>
+<p class="small">这里的联合簇是对各样本合并后重新聚类得到的：编号 0–{{ integration_s.n_clusters - 1 }} 与「降维与 Leiden 聚类」一章的单样本簇编号<strong>不是同一套</strong>，也没有做细胞类型注释。它只用于回答「同一细胞群在各样本里占多少」，不能直接当作细胞类型使用；要判断某个联合簇是什么细胞，需要按簇导出表达谱后单独注释。</p>
+<table><tr>{% for k in integration_matrix[0].keys() %}<th>{{ '簇' if loop.first else k }}</th>{% endfor %}</tr>
+{% for row in integration_matrix[:15] %}<tr>{% for v in row.values() %}<td>{{ v }}</td>{% endfor %}</tr>{% endfor %}
+</table>
+{% endif %}
+{% endif %}
+
+{% if spatial_s and spatial_s.status == 'ok' %}
+{% set ns.n = ns.n + 1 %}
+<h2 id="s{{ ns.n }}">{{ ns.n }}. 空间邻域分析{% if spatial_s and not spatial.enabled %} <span class="tag">事后补跑</span>{% endif %}</h2>
+{% if spatial_s and not spatial.enabled %}
+<div class="note"><strong>本章结果不是本次运行产生的。</strong>本 revision 的参数快照里空间邻域未启用，这些产物是事后用同一份主对象单独跑出来的（参数见 <code>空间邻域参数记录</code>）。它反映的是「这份数据在那些参数下的邻域结构」，不能当作「本次分析流程跑到这一步得到的结论」；如果要把它写进结论，请把该模块打开重跑一次，让参数快照与产物对齐。</div>
+{% endif %}
+<p class="desc">空间邻域回答的是「谁挨着谁」：在真实组织坐标上，某类细胞是否倾向与其他类型相邻。分析以每个 FOV 内的细胞坐标为底图，半径内的细胞对视为邻居，用标签置换得到期望值，再比较观测与期望。{% if spatial_s.n_samples and spatial_s.n_samples > 1 %}本任务有 {{ spatial_s.n_samples }} 个样本，邻域按 <strong>样本 + FOV</strong> 分组建图：不同样本的同号 FOV 不会被当成同一切片，样本之间<strong>不建边</strong>；各样本的边数见下表，谱系对统计与置换检验在合并后计算。跨样本比较空间组织时请使用同一半径。{% endif %}</p>
+{{ howto('按 FOV 建 KDTree，半径 ' ~ spatial_s.radius_um ~ ' µm 内的细胞对计为邻居边；对每个谱系对统计观测边数，并在同 FOV 内随机置换细胞标签 得到期望边数与 z 值（置换检验）。同型聚集 = 同类邻居边数 / 期望；Moran 指数 在全局 6 近邻图上计算谱系指示变量的空间自相关，正值表示同类细胞在空间上聚集。','热图颜色为 log2(观测/期望)：红色表示两类细胞显著相邻（如免疫细胞围绕肿瘤巢），蓝色表示相互回避。z 值绝对值大于 2 才值得解释。同型聚集高的谱系（如上皮）通常形成连续区域；Moran 指数 接近 0 说明该谱系在空间上随机分布。注意：邻域关系依赖半径选择，跨样本比较时必须使用同一半径。表中的「未定类」是裁决未能给出谱系的细胞（表达不足或边界模糊），它与某类谱系显著相邻往往反映组织状态（坏死、低质量区）而非细胞互作，解读时先排除这一类。') }}
+<table>
+<tr><th>项目</th><th>内容</th></tr>
+<tr><td>参与细胞 / 建图单元</td><td>{{ spatial_s.n_cells }} / {{ spatial_s.n_groups or spatial_s.n_fov_used }}{% if spatial_s.n_samples and spatial_s.n_samples > 1 %}（{{ spatial_s.n_fov_used }} 个 FOV 落到这些样本+FOV 组合；每组合内已定谱系细胞不足 {{ spatial_s.min_cells_per_fov or spatial.min_cells_per_fov }} 个的不参与统计）{% elif n_fov and spatial_s.n_fov_used and n_fov != spatial_s.n_fov_used %}（样本共 {{ n_fov }} 个 FOV，其余 FOV 内已定谱系细胞不足 {{ spatial.min_cells_per_fov }} 个，无法构成邻域统计，已排除；这会略微低估稀疏区域的邻域关系）{% endif %}</td></tr>
+{% if spatial_s.edges_by_sample and spatial_s.n_samples and spatial_s.n_samples > 1 %}
+<tr><td>各样本边数</td><td>{% for sid, n in spatial_s.edges_by_sample.items() %}{{ sid }}：{{ n }} 条（{{ (spatial_s.groups_by_sample or {}).get(sid, '—') }} 个 FOV）{% if not loop.last %}；{% endif %}{% endfor %}</td></tr>
+{% endif %}
+<tr><td>邻域半径</td><td>{{ spatial_s.radius_um }} µm</td></tr>
+<tr><td>邻居边数 / 平均邻居数</td><td>{{ spatial_s.n_edges }} / {{ spatial_s.mean_neighbors }}</td></tr>
+<tr><td>参与统计的谱系</td><td>{{ spatial_s.n_lineages }} 类{% if spatial_s.lineages %}（{{ spatial_s.lineages|map('lineage')|join('、') }}）{% endif %}</td></tr>
+{% if spatial_s.squidpy_moran_corr is defined and spatial_s.squidpy_moran_corr is not none %}
+<tr><td>Moran 实现校验</td><td>与 Squidpy 在同一 6 近邻图上交叉计算，相关系数 {{ spatial_s.squidpy_moran_corr }}，最大绝对差 {{ spatial_s.squidpy_moran_maxdiff }}（两种独立实现一致性）</td></tr>
+{% endif %}
+</table>
+{% if spatial_s.status == 'insufficient' %}
+<div class="note"><strong>本次邻域统计不足以比较。</strong>{{ spatial_s.note }}下面的同型聚集与空间自相关仍按唯一的一类计算，但「异型富集」只有一行，不能当作空间关系结论。</div>
+{% endif %}
+{% if spatial_s.n_lineages < composition|length %}
+<p class="small">参与统计的谱系数少于最终构成表的谱系数：谱系对必须在足够多的 FOV 内共现才能做置换检验，细胞稀疏的谱系因此被排除；这些细胞仍会计入其邻居的邻域边。</p>
+{% endif %}
+{{ fig(figures,'spatial_enrichment','邻域富集热图','颜色为 log2(观测边数 / 置换期望)；红色 = 显著相邻，蓝色 = 显著回避，白色接近随机。') }}
+{% if spatial_cross %}
+<h3>最强的异型邻域关系</h3>
+<table><tr><th>谱系 A</th><th>谱系 B</th><th>log2 观测/期望</th><th>z</th><th>关系</th></tr>
+{% for r in spatial_cross %}<tr><td>{{ r.lineage_a|lineage }}</td><td>{{ r.lineage_b|lineage }}</td><td>{{ r.log2_ratio }}</td><td>{{ r.z }}</td><td>{% if r.log2_ratio|float > 0 %}相邻{% elif r.log2_ratio|float < 0 %}回避{% else %}随机{% endif %}</td></tr>{% endfor %}
+</table>
+<p class="small">只列异型（A≠B）关系，按 |z| 排序；同型聚集见下一节。完整谱系对见结果包中 <code>spatial/spatial_enrichment.csv</code>。z 的绝对值小于 2 视为与随机无差别，此时 log2 比值的正负不要解读。另外要注意：每种谱系的细胞总数是固定的，<strong>同型聚集越强，异型对就越容易呈负富集</strong>，这是置换检验的必然结果，不能单独解释为「相互排斥」；只有当某对谱系的负富集明显强于同型聚集所能解释的程度时，才值得讨论空间排斥。与「未定类」的配对已从本表排除——未定类细胞分布通常接近随机，会与所有聚集型谱系呈负富集，属于基线效应。</p>
+{% elif spatial_s.top_enriched %}
+<h3>邻域关系</h3>
+<p class="small">本次没有检出显著的异型邻域关系（|z| &gt; 2 且 A≠B）；表中较强的信号都来自同类细胞的自聚集（见下一节）。这通常说明组织内谱系分布较均匀，或细胞类型过少（本次仅 {{ spatial_s.n_lineages }} 类）导致可比较的异型对有限。</p>
+{% endif %}
+{% if spatial_hom %}
+<h3>同型聚集{% if spatial_hom|length > 8 %}（比值最高的 8 类，共 {{ spatial_hom|length }} 类）{% endif %}</h3>
+<table><tr><th>谱系</th><th>观测同类边</th><th>期望</th><th>比值</th><th>z</th></tr>
+{% for r in spatial_hom[:8] %}<tr><td>{{ r.lineage|lineage }}</td><td>{{ r.observed_same_edges }}</td><td>{{ r.expected_same_edges }}</td><td>{{ r.ratio }}</td><td>{{ r.z }}</td></tr>{% endfor %}
+</table>
+{% endif %}
+{% if spatial_moran %}
+<h3>空间自相关（Moran's I）{% if spatial_moran|length > 8 %}（前 8 类，共 {{ spatial_moran|length }} 类）{% endif %}</h3>
+<table><tr><th>谱系</th><th>细胞数</th><th>Moran's I</th></tr>
+{% for r in spatial_moran[:8] %}<tr><td>{{ r.lineage|lineage }}</td><td>{{ r.n_cells }}</td><td>{{ r.moran_i }}</td></tr>{% endfor %}
+</table>
+{% endif %}
+{{ fig(figures,'spatial_map','代表性 FOV 空间分布','每个点是一个细胞，颜色为最终谱系；可直接观察谱系的空间排布（如上皮与免疫细胞的边界）。') }}
+{% endif %}
+
+{% if de and de.n_interface_pairs %}
+{% set ns.n = ns.n + 1 %}
+<h2 id="s{{ ns.n }}">{{ ns.n }}. 空间感知差异（界面 vs 内部）</h2>
+<p class="desc">同一群细胞，按「挨着谁生长」拆成两组再比：<strong>界面细胞</strong>贴在其他类型旁边，<strong>内部细胞</strong>被同类包住。比较的是<strong>位置效应</strong>——同一个类型里，长在边界和长在中间的细胞表达有什么不同。这是传统「类型 vs 其余」比较里被空间平均掉的那一层，肿瘤边界、免疫浸润前沿、黏膜分层这类结构差的就是它。</p>
+{{ howto('表达量按每细胞总 counts 归一化到 1e4 后 log1p；两组做双侧 Wilcoxon 秩和检验（正态近似），Benjamini–Hochberg 校正，logFC = 界面均值 − 内部均值。界面判定用 ' ~ (de.k_neighbors|default(8)) ~ ' 近邻：邻域中目标类型占比 ≥ ' ~ (de.interface_share|default(0.5)) ~ ' 记为界面、≤ ' ~ (de.interior_share|default(0.2)) ~ ' 记为内部，中间地带不参与。显著性口径：q < 0.05 且 |logFC| ≥ ' ~ (de.lfc_threshold|default(0.5)) ~ '。',
+  '界面条形图用同一种细胞的两群做对照，因此不受类型间表达基线差异干扰，看的是「位置带来的变化」。纵轴负值是内部更高——那同样是信息（贴着别的类型反而下调）。界面细胞天然只占一圈，某对比较少于 30 个界面细胞时该对不进入结果，宁可不报也不用几个细胞下结论。') }}
+<table>
+<tr><th style="width:150px">项目</th><th>内容</th></tr>
+<tr><td>分组依据</td><td><code>{{ de.group_key }}</code>（{{ de.n_cells }} 细胞 × {{ de.n_genes }} 基因）</td></tr>
+<tr><td>界面比较</td><td>{{ de.n_interface_pairs }} 对（{{ de.k_neighbors }} 近邻，界面阈值 {{ de.interface_share }}，内部阈值 {{ de.interior_share }}）</td></tr>
+<tr><td>显著差异基因</td><td>{{ de.n_interface_sig }} 个（q &lt; 0.05 且 |logFC| ≥ {{ de.lfc_threshold }}）</td></tr>
+</table>
+{% if de.interface_pairs %}
+<h3>界面 vs 内部</h3>
+<table><tr><th>细胞类型</th><th>主要邻居</th><th>界面细胞</th><th>内部细胞</th><th>差异基因</th><th>最强基因</th><th>logFC</th></tr>
+{% for p in de.interface_pairs %}<tr><td>{{ p.group }}</td><td>{{ p.partner }}</td><td>{{ p.n_interface }}</td><td>{{ p.n_interior }}</td><td>{{ p.n_sig }}</td><td>{{ p.top_gene or '—' }}</td><td>{{ '%.2f'|format(p.top_logfc) if p.top_logfc is defined else '—' }}</td></tr>{% endfor %}
+</table>
+<p class="small">若某个基因在界面组更高，说明它随「接触其他类型」而上调，常见于黏附、趋化与应激相关基因；反之则更像是「只有在同类环境中才表达」的身份基因。这两种都不该直接写成功效结论，需要配合空间图确认变化是沿边界连续发生，而不是零散噪声。</p>
+{{ fig(de_figs,'de_interface','界面差异基因','横轴为同类型细胞中「界面 − 内部」的 logFC：红 = 界面更高，蓝 = 内部更高；每条是一对类型×邻居比较。') }}
+{{ fig(de_figs,'de_spatial','界面细胞的位置与空间格局','左图灰点为该类型的其它细胞，蓝 = 内部、红 = 界面；右图为最强界面基因在全部细胞上的空间表达（log1p CPM），用于确认该基因确实呈空间梯度而非零散噪声。') }}
+{% if de.spatial_top %}
+<p class="small">代表差异基因的空间自相关（Moran's I）：{% for r in de.spatial_top[:6] %}{{ r.gene }} {{ '%.2f'|format(r.moran_i) }}{% if not loop.last %}、{% endif %}{% endfor %}。I 越高说明该基因在切片上越成片分布——这类基因更适合做空间图；I 接近 0 的差异基因虽然统计学显著，但空间上是散开的，别把它的表达图读成「区域标志」。</p>
+{% endif %}
+<p class="small">数据出处：<code>{{ de_job }}</code> 目录下的 de_interface.csv 与差异表达图表；该模块的其余明细属于内部结果，不随结果包分发。传统「类型 vs 其余」的 marker 证据见第 4 章（同样由「差异表达」模块产出），本章只讲位置效应。</p>
+{% endif %}
+{% endif %}
+
+{% if deb and deb.n_samples %}
+{% set ns.n = ns.n + 1 %}
+<h2 id="s{{ ns.n }}">{{ ns.n }}. 样本间差异（pseudobulk）</h2>
+<p class="desc">前面两套差异都在<strong>一个样本内部</strong>比细胞；这一章换单位：把每个样本里同一细胞类型的 counts 求和成一条 pseudobulk 表达谱，再在<strong>样本层面</strong>比较。必须换的理由很实在——同一批细胞既出现在组内、又出现在对照组里，细胞数再多也只等于一个样本的重复，那种 p 值不能当推断结论用（Squair 2021；Murphy &amp; Skene 2022）。代价是 n 变成样本数：3 vs 3 已经是最低配置，能不能出显著结果还得看检验了多少基因。</p>
+{{ howto('每个「样本 × 细胞类型」把该类型所有细胞的 counts 按基因相加 → CPM + log1p；两组之间逐基因做双侧 Wilcoxon 秩和检验（每组样本数 ≥3 才计算），Benjamini–Hochberg 校正；logFC = 条件内均值 − 其余样本均值（log CPM 尺度）。检出率闸门：任一侧平均检出率低于 ' ~ (deb.min_pct|default(10)) ~ '% 的基因不参与；单样本内该类型少于 ' ~ (deb.min_cells|default(20)) ~ ' 个细胞的样本不参与。',
+  '先看热图：每一列是一个样本，如果一个条件下的样本在基因上排成一致的一列颜色，说明差异在样本层面是稳定的；如果同组样本之间就花花绿绿，那这个「差异」可能只是样本间异质性。再看散点：一个点就是一个样本，两组的点有没有分开一目了然，也就知道 p 值靠几个点在撑。火山图只在样本量够的时候出现——样本太少时它只会是一条贴底的灰带，那种图比不画更误导。') }}
+<table>
+<tr><th style="width:150px">项目</th><th>内容</th></tr>
+<tr><td>参与样本</td><td>{{ deb.n_samples }} 个（{% for s in deb.samples %}{{ s.name }}{{ '（' ~ s.condition ~ '）' if s.condition }}{% if not loop.last %}、{% endif %}{% endfor %}）</td></tr>
+<tr><td>分组</td><td>{% for c in deb.conditions %}<code>{{ c }}</code>{% if not loop.last %}、{% endif %}{% endfor %}；分组字段 <code>{{ deb.group_key }}</code></td></tr>
+<tr><td>比较范围</td><td>{{ deb.n_groups_analysed }} 个「类型 × 条件」比较，涉及 {{ deb.n_types_compared }} 个细胞类型</td></tr>
+<tr><td>显著性口径</td><td>q &lt; 0.05 且 |logFC| ≥ {{ deb.lfc_threshold }}（log CPM）{% if not deb.tested %}；<strong>本次未做检验</strong>{% elif deb.n_sig %}；显著 {{ deb.n_sig }} 个{% else %}；<strong>没有基因过线</strong>{% endif %}</td></tr>
+</table>
+{% if deb.power and not deb.power.any_attainable %}
+<div class="note bad">
+<b>这批数据在当前样本量下不可能得出显著结果</b>
+<p class="small">秩和检验能达到的最小 p 值随样本数下降，BH 校正又把它乘以检验的基因数：{{ deb.power.n_comparisons }} 个比较全部落在「最小可能 q ≈ {{ deb.power.min_q_floor }}」的水平上，也就是说<strong>即使两组的样本完全分开，q 也过不了 0.05</strong>。{% if deb.power.suggested_n_per_group %}按当前检验的基因数估算，每组至少要 {{ deb.power.suggested_n_per_group }} 个样本才可能出现 q &lt; 0.05（理论下限，实际因噪声还需更多）。{% endif %}</p>
+<p class="small">所以这里的结论只能是<strong>效应量描述</strong>：哪些基因在两组之间差得多、方向是否一致，而不是「差异显著」。要下推断结论，得补样本——补充样本后重跑本模块即可，流程不用改。</p>
+</div>
+{% elif deb.tested and not deb.n_sig %}
+<div class="note">
+<b>做了检验，但没有基因过线</b>
+<p class="small">这次各比较的最小可能 q 约 {{ '%.3f'|format(deb.power.min_q_floor) if deb.power and deb.power.min_q_floor is not none else '—' }}，刚好压在 0.05 边上：样本量够「有可能」显著，还不够「稳定」显著。下面列的差异只能当<strong>效应量</strong>看——方向一致、差得多的基因值得跟进，但不要写成「显著上调」。要把它变成可推断的结论，最直接的办法仍然是加样本，而不是调阈值。</p>
+</div>
+{% endif %}
+{% if deb.groups %}
+<h3>各类型的分组比较</h3>
+<table><tr><th>细胞类型</th><th>条件</th><th>样本（该组 / 其余）</th><th>检验基因</th><th>上调</th><th>下调</th><th>代表上调基因</th><th>代表下调基因</th></tr>
+{% for g in deb.groups %}<tr><td>{{ g.group }}</td><td>{{ g.condition }}</td><td>{{ g.n_samples_cond }} / {{ g.n_samples_rest }}</td><td>{{ g.n_tested }}</td><td>{{ g.n_sig_up if g.tested else '—' }}</td><td>{{ g.n_sig_down if g.tested else '—' }}</td><td>{{ g.top_up }}</td><td>{{ g.top_down }}</td></tr>{% endfor %}
+</table>
+<p class="small">「—」有两种含义：该比较<strong>没做检验</strong>（样本不足 3 vs 3），或该侧<strong>没有超过 logFC 阈值的基因</strong>。没做检验时，右侧两列列出的是效应量最大的基因，只能当描述；做了检验但没过线时，见上文说明——那不是「没有差异」，是样本量撑不住结论。</p>
+{% endif %}
+{{ fig(deb_figs,'de_between_heatmap','样本层面：top 基因 × 样本','每一行是一个「类型里的一个基因」，每一列是一个样本（列标签第二行是条件）。颜色为行内 z-score：同一行红蓝分开说明该基因在两组样本间稳定地不同；同一组内深浅不一说明样本异质性大于组间差异。') }}
+{{ fig(deb_figs,'de_between_dots','最强基因 · 一个点一个样本','每个面板是该比较里效应量最大的基因，横轴是条件，一个点是一个样本，纵轴为 pseudobulk log CPM。点少就是这个分析的真实处境——不要把它读成条形图。') }}
+{{ fig(deb_figs,'de_between_volcano','样本间火山图','横轴 logFC（log CPM），纵轴 −log10 q；红 = 该条件更高、蓝 = 更低，虚线为 q=0.05 与 |logFC| 阈值。样本量不足时不出这张图。') }}
+{% if deb.warnings %}
+<h3>需要说明的几点</h3>
+<ul class="small">{% for w in deb.warnings[:8] %}<li>{{ w }}</li>{% endfor %}</ul>
+{% endif %}
+<p class="small">前提：各样本的细胞类型标签必须已统一（同一套注释体系）。没做过整合/统一注释就跨样本比类型，比的是标签差异而不是生物学差异。数据出处：<code>{{ deb_job }}</code> 目录下的 de_between.csv / de_between_samples.csv 与样本间差异图表。</p>
+{% endif %}
+
+{% if seg and seg.n_cells %}
+{% set ns.n = ns.n + 1 %}
+<h2 id="s{{ ns.n }}">{{ ns.n }}. 细胞分割质量（MOSAIK 重分割）</h2>
+<p class="desc">平台默认直接用数据自带的 <code>CellLabels</code>；本章是对它的<strong>独立复核</strong>：按 MOSAIK 的重分割思路从原始形态学图像重新切一遍细胞，再与官方标签逐细胞比 IoU。重分割没有标准答案，但「和既有分割差多少」是可量化的——细胞数变了多少、多少是一对一、多少被拆开或合并，这些决定了重跑注释时结论的变化有多少来自边界。</p>
+{{ howto('读形态学图像（多页 TIF）→ 自动认核通道（有分区标签时按「核区/非核区亮度比」判定，实测 DAPI 达 4.3 倍，胞质/膜通道约 1.2–1.5 倍）→ 分割（装了 Cellpose 走 Cellpose，否则核阈值 + 距离变换 + 分水岭，再按最近核做 Voronoi 扩张成细胞体）→ 按面积 / 实心度 / 长宽比剔除伪影 → 与 CellLabels 逐细胞算 IoU。',
+  '边界叠加图上红/蓝两套线贴得越近越好；面积分布应当高度重合，整体左移说明切小了、右移说明把相邻细胞并进来了。中位 IoU 是「每个新细胞与最像的官方细胞的重叠度」，0.5 以上通常认为对得上；拆开/合并计数告诉你系统偏差的方向。注意本章只切一个 FOV：它代表这片组织的分割难度，不等于整张切片。') }}
+<table>
+<tr><th style="width:150px">项目</th><th>内容</th></tr>
+<tr><td>图像 / 尺寸</td><td>{{ seg.image }}（{{ seg.width }}×{{ seg.height }}，{{ seg.n_channels }} 通道）</td></tr>
+<tr><td>核通道</td><td>第 {{ seg.nucleus_channel }} 页 · {{ seg.nucleus_reason }}</td></tr>
+<tr><td>分割后端</td><td>{{ seg.backend }}{% if seg.backend_note %}（{{ seg.backend_note }}）{% endif %}</td></tr>
+{% if seg.params %}
+<tr><td>本视野参数</td><td>核半径 ≈ {{ seg.params.nucleus_radius_px if seg.params.nucleus_radius_px else '未能估计' }} px → <code>min_distance = {{ seg.params.min_distance }}</code>、<code>dilate = {{ seg.params.dilate }}</code> px（来源：{{ seg.params.source }}{% if seg.params.per_fov_overrides %}；人工覆盖 {{ seg.params.per_fov_overrides }}{% endif %}）</td></tr>
+{% endif %}
+<tr><td>细胞数</td><td>{{ seg.n_cells }}（去伪影前 {{ seg.n_before_filter }}）</td></tr>
+<tr><td>中位面积 / 密度</td><td>{{ '%.1f'|format(seg.median_area_um2) }} µm² · {{ '{:,}'.format(seg.density_per_mm2) }} /mm²</td></tr>
+{% if seg.compare %}
+<tr><td>与官方标签对照</td><td>官方 {{ seg.compare.n_ref }} 个细胞；中位 IoU {{ seg.compare.median_iou }}，IoU ≥ 0.5 占 {{ '%.1f'|format((seg.compare.matched_frac or 0) * 100) }}%；官方被拆开 {{ seg.compare.split_ref_cells }} 个、新结果合并了多个 {{ seg.compare.merged_new_cells }} 个</td></tr>
+<tr><td>面积中位数</td><td>新 {{ '%.0f'|format(seg.compare.area_new_median) }} px² vs 官方 {{ '%.0f'|format(seg.compare.area_ref_median) }} px²</td></tr>
+{% endif %}
+</table>
+{{ fig(seg_figs,'seg_overlay','边界叠加','左：本次重分割（红）；右：数据自带 CellLabels（蓝）。同一块区域、同一张 DAPI 底图。') }}
+{{ fig(seg_figs,'seg_qc','分割质量三视图','左：面积分布（紫=重分割，红=官方）；中：几何伪影过滤各规则剔除了多少对象；右：每个新细胞与官方细胞的最优 IoU 分布，虚线为 0.5。') }}
+{% if seg.compare and (seg.compare.median_iou or 0) < 0.5 %}
+<div class="note"><strong>本次重分割与官方标签的中位 IoU 只有 {{ seg.compare.median_iou }}，说明边界形态仍有系统差异，不要直接把细胞数变化读成「官方漏切」。</strong>当前后端为 <code>{{ seg.backend }}</code>{% if seg.backend_note %}（{{ seg.backend_note }}）{% endif %}。{% if seg.backend and 'cellpose' in seg.backend %}Cellpose-SAM 在 CPU 上推理很慢（512×512 裁剪块需十分钟量级），本次用的是裁剪/单视野结果；要对整张片做可比分割需要 GPU。{% elif seg.cellpose_available %}环境里已安装 Cellpose（MOSAIK 上游即 Cellpose-SAM），选 <code>backend=cellpose</code> 可换用它重跑；但 CPU 推理慢，建议只对重点视野做。{% else %}核检测 + 几何扩张给出的是「核的真实边界 + Voronoi 近似」的细胞体，而官方 CellLabels 是按膜染色切的；改用 <code>backend=cellpose</code> 可换用 MOSAIK 上游的分割器（要求该计算环境已安装 Cellpose 且能取到 cpsam 权重）。{% endif %}在此之前，本章的用途是<strong>评估分割的不确定性</strong>，而不是替换官方标签。</div>
+{% endif %}
+{% if seg.filter_reasons %}
+<p class="small">去伪影明细：{% for k, v in seg.filter_reasons.items() %}{{ k }} = {{ v }}{% if not loop.last %} · {% endif %}{% endfor %}。规则与 MOSAIK 一致，只看几何形状（面积 {{ seg.filter.min_area }}–{{ seg.filter.max_area }} px²、实心度 ≥ {{ seg.filter.min_solidity }}、长宽比 ≤ {{ seg.filter.max_axis_ratio }}），不依赖表达量。</p>
+{% endif %}
+<p class="small">数据出处：<code>{{ seg_job }}</code> 目录下的 seg_cells.csv（逐细胞面积/实心度/质心）与分割质量图。</p>
+{% endif %}
+
+{% if stability or stab_meta %}
+{% set ns.n = ns.n + 1 %}
+<h2 id="s{{ ns.n }}">{{ ns.n }}. 参数稳定性</h2>
+<p class="desc">{% if stab_v2 %}分两条轴重跑聚类与注释：推断稳定性（固定 min_counts，围绕工作点改变 resolution）看方向是否翻转并据此决定是否降档；QC 阈值敏感性（固定 resolution，改变 min_counts）只披露「换筛选阈值后构成移动多少」，不参与降档。占比极差作为不确定度带随数值一起报告。{% else %}在多个 min_counts 与 resolution 组合下重跑聚类与注释，观察各谱系占比的波动。用于判断结论是否依赖单一参数点；波动大的谱系应在诊断中标注。{% endif %}</p>
+{% if stab_v2 %}
+{{ howto('在推断轴上（固定 min_counts 于工作点，只改 resolution）判定结构性翻转：主要谱系跌破 5 个百分点支持、主要谱系之间排序翻转、期望谱系出没、Unresolved 超过 max(2×中位, 15%)；只有这些事件降档。占比极差与 min_counts 梯度只作不确定度与筛选敏感性披露。','热图每列是一种 min_counts × resolution 组合、每行一个谱系；判定看「结构性翻转事件」表而不是单看某行极差。报告中的百分比应按方向解读，并带上文给出的区间。') }}
+{% else %}
+{{ howto('在 min_counts × Leiden resolution 网格上重跑聚类与注释，记录每个谱系在每组参数下的占比。极差低于 5 个百分点记稳健，5–15 个百分点记敏感，高于 15 个百分点记不稳定，中位占比低于 1% 记不可评估。','热图每列是一种参数组合、每行是一个谱系，格子数值为该组合下的占比；同一行越接近越稳健。极差大的谱系必须在「诊断与质量判定」一章标注为不稳定，不要按单一参数点的数值下结论。') }}
+{% endif %}
+{% if not stab_meta %}
+<div class="note"><strong>本任务未运行稳定性网格。</strong>{% if integrated %}整合模式下每个参数组合都要在联合对象上重跑聚类与注释，耗时随样本数增长，因此默认关闭；需要波动证据时在「稳定性网格」里打开「整合模式下也跑」后重跑本阶段。{% else %}本次没有获得稳定性结果，可能该阶段被关闭或在运行前中断。{% endif %}
+本章因此不给出极差与稳健性判定；诊断章的稳定性闸门标为「跳过」——这<strong>不等于</strong>结论稳健，只是没有测。</div>
+{% endif %}
+{% if stab_meta %}
+<table>
+<tr><th>参数网格</th><th>取值</th></tr>
+<tr><td>min_counts</td><td>{{ stab_meta.min_counts|join(', ') }}</td></tr>
+<tr><td>resolution</td><td>{{ stab_meta.resolutions|join(', ') }}</td></tr>
+<tr><td>n_pcs</td><td>{{ (stab_meta.n_pcs or [30])|join(', ') }}</td></tr>
+<tr><td>固定类型</td><td>{{ (stab_meta.frozen_types or [])|join(', ') }}</td></tr>
+<tr><td>min_margin</td><td>{{ stab_meta.min_margin }}</td></tr>
+<tr><td>评估对象</td><td>{% if stab_meta.scope == 'joint' %}联合对象{% if stab_meta.n_subsampled and stab_meta.n_total and stab_meta.n_subsampled|int == stab_meta.n_total|int %}（全量 {{ '{:,}'.format(stab_meta.n_total|int) }} 个细胞，未抽样）{% else %}（按样本分层抽样 {{ '{:,}'.format(stab_meta.n_subsampled|int) }} / {{ '{:,}'.format(stab_meta.n_total|int) }} 个细胞）{% endif %}{% if stab_meta.samples %}，样本 {{ stab_meta.samples|join('、') }}{% endif %}{% else %}主样本（{% if stab_meta.scope == 'sample_h5ad' %}p1 表达对象{% else %}厂商目录{% endif %}{% if stab_meta.n_subsampled and stab_meta.n_total and stab_meta.n_subsampled|int < stab_meta.n_total|int %}，抽样 {{ '{:,}'.format(stab_meta.n_subsampled|int) }} / {{ '{:,}'.format(stab_meta.n_total|int) }} 个细胞{% elif stab_meta.n_total %}，全量 {{ '{:,}'.format(stab_meta.n_total|int) }} 个细胞{% endif %}）{% endif %}</td></tr>
+</table>
+{% if stab_meta.scope == 'joint' %}
+<p class="small">本次稳定性在<strong>联合对象</strong>上评估——判定结论来自联合聚类，拿单样本重跑网格等于答另一道题。{% if stab_meta.n_subsampled and stab_meta.n_total and stab_meta.n_subsampled|int < stab_meta.n_total|int %}按样本分层抽样以控制耗时：抽样会让占比的极差略偏大，读「稳健 / 敏感」边界时要留这份余量。{% endif %}{% if stab_meta.negative_controls == 'absent' %}联合对象不含负对照基因，网格里那条 <code>pct_ctrl</code> 过滤在本章不生效（已按 0 处理）；负对照的诊断在第 2 章的 FOV 质控里给出。{% endif %}</p>
+{% endif %}
+{% set n_pts = (stab_meta.min_counts|length) * (stab_meta.resolutions|length) * ((stab_meta.n_pcs or [30])|length) %}
+{% if n_pts < 4 %}
+<p class="desc"><strong>注意：本次网格只有 {{ n_pts }} 个参数点。</strong>单点或两点无法估计占比波动，极差接近 0 是网格不足而不是结论稳健；需要判断稳健性时请至少覆盖 3×3 的 counts × resolution 组合后重跑本阶段。</p>
+{% endif %}
+{% endif %}
+{{ fig(figures,'stability_grid','稳定性网格','每列是一种 min_counts × resolution 组合，每行是一个谱系，格子数值为该组合下的占比（%）。同一行数值越接近，结论越稳健。') }}
+{% if stability %}
+<table><tr><th>谱系</th><th>中位占比</th><th>范围</th><th>极差</th><th>判定</th></tr>
+{% for r in stability %}<tr><td>{{ r.lineage|lineage }}</td><td>{{ r.median }}%</td><td>{{ r.min }}–{{ r.max }}%</td><td>{{ r.range }} pp</td><td>{{ r.verdict|verdict_label }}</td></tr>{% endfor %}
+</table>
+{% if stab_v2 %}
+<p class="small">判定口径 v2：主要谱系 = 推断轴中位占比 ≥ 5 个百分点的谱系；推断轴上跌破 5 个百分点记敏感、跌破 1 个百分点记不稳定；排序翻转、期望谱系出没、注释退化记敏感；其余记稳健，中位 &lt; 5% 的稀有谱系记不可评估（不参与判档，只列范围）。Unresolved 是注释余量而非生物学谱系，只作质量指标。</p>
+{% if stab_meta and stab_meta.n_subsampled and stab_meta.n_total and stab_meta.n_subsampled|int < stab_meta.n_total|int %}
+<p class="small">本次网格为抽样人群（非全量）：抽样本身可能引入边界簇标签翻转，出现结构性翻转事件时须在全量人群上复核。</p>
+{% endif %}
+{% if stab_v2.events %}
+<h3>结构性翻转事件</h3>
+<table><tr><th>事件</th><th>谱系</th><th>级别</th><th>参数点</th><th>取值(%)</th><th>工作点(%)</th></tr>
+{% for e in stab_v2.events %}<tr><td>{{ e.label }}</td><td>{{ e.lineage }}</td><td>{% if e.severity == 'UNSTABLE' %}不稳定{% else %}敏感{% endif %}</td><td>resolution={{ e.resolution }}</td><td>{{ e.pct }}</td><td>{{ e.reference }}</td></tr>
+{% endfor %}</table>
+{% else %}
+<p class="small">推断轴上没有结构性翻转；主要谱系占比极差最大 {{ stab_v2.band_max }} 个百分点（仅作不确定度披露，不单独降档）。</p>
+{% endif %}
+{% if stab_v2.qc_band and stab_v2.qc_band.rows %}
+<h3>QC 阈值敏感性（不参与降档）</h3>
+<p class="small">改变 min_counts 会改变进入分析的细胞集合（各阈值下的细胞数如下），属于筛选口径的影响，不作为注释不稳定处理。</p>
+<table><tr><th>min_counts</th>{% for m in stab_v2.qc_band.min_counts %}<th>{{ m }}</th>{% endfor %}</tr>
+<tr><td>进入分析的细胞数</td>{% for m in stab_v2.qc_band.min_counts %}<td>{{ stab_v2.qc_band.total_cells.get(m, '—') }}</td>{% endfor %}</tr>
+</table>
+<table><tr><th>谱系</th><th>工作点(%)</th><th>min</th><th>max</th><th>极差</th></tr>
+{% for r in stab_v2.qc_band.rows %}<tr><td>{{ r.lineage|lineage }}</td><td>{{ r.at_op }}</td><td>{{ r['min'] }}</td><td>{{ r['max'] }}</td><td>{{ r.range }} pp</td></tr>
+{% endfor %}</table>
+{% endif %}
+{% else %}
+<p class="small">判定规则：中位占比 &lt; 1% 的谱系记「不可评估」——它在不同参数下会整簇出现或消失，极差再大也没有统计意义，不应据此说它「不稳定」。其余谱系按极差 &lt; 5 个百分点记稳健、5–15 个百分点记敏感、&gt; 15 个百分点记不稳定（恰好落在边界上的按未舍入值判定，表中极差为四舍五入显示）。本章在<strong>注释阶段的标签</strong>上重跑，谱系数可能与最终构成表不同：裁决会把部分谱系合并或剔除，两者口径不要直接相减。</p>
+{% endif %}
+{% endif %}
+{% if annot_extra and annot_extra.review and annot_extra.review.n_overridden %}
+<p class="small">本次有人工复核（{{ annot_extra.review.n_overridden }} 个簇改过名），但<strong>本章不含这些人工结论</strong>——网格按算法规则重算标签，衡量的是「参数变化时算法判读稳不稳」。人改过的簇在本章仍按算法原判出现，别拿它去质疑人工结论，也别把人工结论当成「稳定性通过」。</p>
+{% endif %}
+{% endif %}
+
+{% set ns.n = ns.n + 1 %}
+<h2 id="s{{ ns.n }}">{{ ns.n }}. 诊断与质量判定</h2>
+<p class="desc">本模块汇总质量闸门与风险提示，独立于上述分析图表。它不参与上游结果生成，仅帮助判断报告是否可直接用于结论表述。</p>
+{{ howto('按预设闸门检查样本标注覆盖率、测序深度、负对照比例与谱系稳定性，再汇总为「可报告 / 有保留 / 不可报告」三级。任一关键闸门失败都会在 reasons 中列出。','「可报告」可直接用于结论表述；「有保留」需附上说明条件；「不可报告」不建议直接下结论。逐条 reasons 指向具体失败闸门，可用于定位应回到哪个步骤重新调参。') }}
+<div class="diag">
+<div style="font-size:15px;font-weight:650;margin-bottom:6px">总体判定：<span class="badge {{ verdict_class }}">{{ verdict|verdict_badge }}</span> <span class="small">{{ verdict }}</span></div>
+{% if reasons %}
+<ul>{% for r in reasons %}<li>{% if r|reason_code %}<span class="tag">{{ r|reason_code }}</span> {% endif %}{{ r|reason_text }}</li>{% endfor %}</ul>
+{% else %}<div class="small">暂无诊断提示。</div>{% endif %}
+{% if gates %}
+<h3>质控闸门</h3>
+<table><tr><th>闸门</th><th>级别</th><th>说明</th></tr>
+{% for g in gates %}<tr><td>{{ g.gate }}</td><td>{{ g.level|level_label }}</td><td>{{ g.detail }}</td></tr>{% endfor %}
+</table>
+{% if population %}
+<p class="small"><strong>评估口径</strong>：闸门跑在 {{ population.n_cells_evaluated }} 个细胞上{% if population.n_cells_kept %}（质控后保留 {{ population.n_cells_kept }}）{% endif %}；{{ population.note }}{% if population.qc_summary_rel %}（来源：<code>{{ population.qc_summary_rel }}</code>）{% endif %}。细胞数不要与质控章直接相减，两处口径不同。{% if panel_hint %} {{ panel_hint }}{% endif %}</p>
+{% endif %}
+{% if neg and neg.n_flagged %}
+<h3>负对照背景的空间分布</h3>
+{{ fig(figures,'neg_map','负对照背景的空间分布','左图每格一个 FOV，颜色＝负对照计数 / 基因计数；绿框为超阈值。右图为质控后保留比例，红框对应同一批 FOV。') }}
+<p class="small">指标：逐 FOV 汇总的 <code>负对照计数 / 基因计数</code>（不是细胞比例，&gt;1 表示对照计数已超过基因计数）。{% if neg.pattern == 'global' %}全片中位数 <code>{{ '%.3f'|format(neg.ratio_median) }}</code> 已远超 5% 的常规上限——背景占掉了大部分测序量，此时再谈「哪几个 FOV 异常」没有意义。{% else %}判据为超过 <code>{{ '%.3f'|format(neg.threshold) }}</code>（全片中位数的 3 倍，且不低于 5%）：3 倍中位抓相对异常，5% 的下限避免在干净切片上把 3% 误判。{% endif %}<strong>本任务 {{ neg.n_flagged }}/{{ neg.n_fov }} 个 FOV（{{ '%.1f'|format(neg.share_flagged * 100) }}%）超阈值</strong>，形态为「{{ neg.pattern_label }}」。{% if neg.consequence %}{{ neg.consequence }}{% if neg.qc_note %}（{{ neg.qc_note }}）{% endif %}。{% endif %}</p>
+{% if neg.pattern != 'global' %}
+<p class="small">为什么不是随机噪声：把 FOV 按坐标摆回网格后，超阈值 FOV 中 {{ '%.0f'|format(neg.contiguity * 100) }}% 与其他超阈值 FOV 相邻、共 {{ neg.n_components }} 块；随机抽同样多的 FOV 通常碎成 {{ '%.0f'|format(neg.components_baseline) }} 块。连片说明问题来自区域性化学或组织状态（边缘、气泡、液流），不是单点对焦。</p>
+{% endif %}
+{% endif %}
+{% endif %}
+{% if eval_thresholds %}
+<h3>判定阈值</h3>
+<table><tr><th>阈值</th><th>取值</th><th>含义</th></tr>
+{% for k, v in eval_thresholds.items() %}
+<tr><td>{{ k }}</td><td>{{ v }}</td><td>{% if k == 'low_cut_pp' %}谱系占比极差低于此值记为稳健{% elif k == 'high_cut_pp' %}极差高于此值记为不稳定，介于两者之间为敏感{% elif k == 'min_counts' %}测序深度闸门：中位 counts 低于此值报警{% else %}—{% endif %}</td></tr>
+{% endfor %}
+</table>
+{% endif %}
+</div>
+{% if annot_extra and annot_extra.review and annot_extra.review.n_overridden %}
+<h3>人工复核回执</h3>
+<table>
+<tr><th style="width:170px">项目</th><th>内容</th></tr>
+<tr><td>人工改名的簇</td><td>{{ annot_extra.review.n_overridden }} 个{% if annot_extra.review.n_locked %}，其中锁定 {{ annot_extra.review.n_locked }} 个{% endif %}</td></tr>
+<tr><td>是否落到最终结论</td><td>{% if annot_extra.review.n_lost %}<strong>{{ annot_extra.review.n_lost }} 个簇的人工标签没有出现在裁决结果里</strong>{% else %}全部人工标签都已进入最终谱系构成{% endif %}</td></tr>
+</table>
+{% if annot_extra.review.n_lost %}
+<div class="note bad"><strong>改名与最终结论不一致</strong>：{% for r in annot_extra.review.lost %}<span class="tag">簇 {{ r.cluster }}</span>人工改为 {{ r.want }}、裁决为 {{ r.final }}{% if not loop.last %}；{% endif %}{% endfor %}。常见原因是改完标签后<strong>没有重跑注释阶段</strong>（覆盖文件只在重跑时回填），或重跑后没有继续跑到裁决与报告。请回到注释阶段重跑，并确认流程走完裁决。</div>
+{% endif %}
+<p class="small">改名入口只有一个：注释阶段的「人工复核」面板（按簇改名 → 重跑注释 → 自动回填，原始算法判读保留在 <code>cluster_scores.csv</code>）。这一章只回答「这份结果可不可报告」，<strong>不再提供第二次改标签的机会</strong>——两处都能改，同一份报告就会出现两套标签，读者无从判断哪个是结论。</p>
+{% endif %}
+<div class="note">如何读这一章：闸门级别「阻断」直接决定总体判定为不可报告；「警告」与「未知」会把结论降为「有保留」。「未知」不是通过，而是缺少判定所需的输入（例如没有 FOV 索引文件，就无法核对样本标注是否覆盖全部 FOV），需要补齐元数据后重跑。原因列表里的「不稳定谱系 n/m」中，m 是<strong>可评估</strong>谱系数（中位占比 ≥ 1%），不可评估的谱系不计入分子也不计入分母。</div>
+{% if verdict != 'REPORTABLE' %}
+<div class="note">结论使用建议：{% if verdict == 'WITH_CAVEATS' %}结果可用，但引用占比或差异时需同时说明上表中列为「警告」的条件，不要省略限定语。{% else %}结果不建议直接作为结论。按原因逐条处理后可重新提交分析：深度不足（中位 counts 偏低）需要放宽 min_counts 换取细胞数，或改用测序更深的切片；负对照比例偏高的 FOV 属于背景噪声，可提高 max_pct_ctrl 的严格度或排除这些 FOV；谱系不稳定说明该谱系的存在依赖参数选择，应改为区间表述（如「约 12–39%」）而不是单一数值。{% endif %}</div>
+{% endif %}
+
+{% set ns.n = ns.n + 1 %}
+<h2 id="s{{ ns.n }}">{{ ns.n }}. 主要软件版本</h2>
+<p class="desc">只列出参与数据计算与统计建模的生物信息软件版本（取自本次运行的 provenance 与各模块记录）。Web 框架、模板引擎与语言运行时不影响结果解读，故不在此表展示。</p>
+{% if software %}
+<table><tr><th style="width:220px">软件</th><th>版本</th></tr>
+{% for sw in software %}<tr><td>{{ sw.name }}</td><td>{{ sw.version }}</td></tr>{% endfor %}
+</table>
+{% else %}<p class="small">本次运行未记录软件版本。</p>{% endif %}
+
+{% set ns.n = ns.n + 1 %}
+<h2 id="s{{ ns.n }}">{{ ns.n }}. 主要参数</h2>
+<p class="desc">只列出影响结果解读的关键参数；结果包（ZIP）只含报告、图表与结果表，内部配置快照不随包分发。</p>
+<table>
+<tr><th style="width:90px">类别</th><th style="width:270px">参数</th><th>本次取值</th></tr>
+<tr><td>运行</td><td>分析目的 / 确认模式 / 随机种子</td><td>{% if purpose == 'composition' %}composition（细胞构成与空间组织）{% elif purpose == 'differential' %}differential（组间差异）{% else %}{{ purpose }}{% endif %} / {{ confirm_mode }} / {{ random_seed }}</td></tr>
+<tr><td>分割</td><td>模式 / 模型</td><td>{{ segmentation.mode }} / {{ segmentation.model }}</td></tr>
+<tr><td>整合</td><td>方法 / 启用 / 指定样本 / 批次键</td><td>{{ integration.method }} / {{ '是' if integration.enabled else '否' }} / {{ integration.dataset_ids|join(', ') or '—' }} / {{ integration.batch_key }}</td></tr>
+<tr><td>质控</td><td>min_counts / min_genes / max_pct_ctrl</td><td>{% if qc and qc.thresholds %}{{ qc.thresholds.min_counts }} / {{ qc.thresholds.min_genes }} / {{ qc.thresholds.max_pct_ctrl }}%{% else %}—{% endif %}</td></tr>
+<tr><td>聚类</td><td>resolution / n_pcs</td><td>{% if cluster_cfg %}{{ cluster_cfg.resolution|default('默认') }} / {{ cluster_cfg.n_pcs|default('默认') }}{% else %}默认{% endif %}</td></tr>
+<tr><td>注释</td><td>min_markers / min_marker_expr / min_margin{% if annotation and annotation.thresholds and annotation.thresholds.single_subtype_z %} / 单亚型 z 阈值{% endif %}</td><td>{% if annotation and annotation.thresholds %}{{ annotation.thresholds.min_markers|default('—', true) }} / {{ annotation.thresholds.min_marker_expr|default('—', true) }} / {{ annotation.thresholds.min_margin|default('—', true) }}{% if annotation.thresholds.single_subtype_z is defined and annotation.thresholds.single_subtype_z is not none %} / {{ annotation.thresholds.single_subtype_z }}{% endif %}{% else %}—{% endif %}</td></tr>
+<tr><td>参考转移</td><td>参考模型</td><td>{% if transfer %}{{ transfer.model }}{% if atlas %}（{{ atlas.level_label }}）{% endif %}{% else %}未执行{% endif %}</td></tr>
+<tr><td>稳定性</td><td>min_counts / resolution 网格</td><td>{% if stab_meta %}{{ stab_meta.min_counts|join(', ') }} / {{ stab_meta.resolutions|join(', ') }}{% else %}未执行{% endif %}</td></tr>
+<tr><td>空间邻域</td><td>半径 / 每 FOV 最少细胞 / 置换次数</td><td>{% if spatial.enabled %}{{ spatial_s.radius_um if spatial_s.radius_um else '—' }} µm{% if spatial.radius_um is not string and spatial.radius_um is iterable %}（候选 {{ spatial.radius_um|join(' / ') }}，实际取中位）{% endif %} / {{ spatial.min_cells_per_fov }} / {{ spatial.n_perm }}{% else %}未启用{% endif %}</td></tr>
+</table>
+
+{% if artifacts %}
+{% set ns.n = ns.n + 1 %}
+<h2 id="s{{ ns.n }}">{{ ns.n }}. 结果文件</h2>
+<p class="desc">结果包（ZIP）中的主要文件与用途。同一份报告、图表与全部结果表都会打包，便于归档与他人复核。</p>
+<table>
+<tr><th style="width:330px">文件</th><th style="width:80px">大小</th><th>用途</th></tr>
+{% for a in artifacts %}<tr><td><code>{{ a.name }}</code></td><td>{{ a.size }}</td><td>{{ a.desc }}</td></tr>{% endfor %}
+</table>
+<p class="small">逐细胞的表达矩阵（h5ad）、掩膜 TIF 与配置/索引类内部 JSON 不在结果包内；清单只列随包交付的报告、图表与结果表，如需复算可在数据目录下按同样的参数重跑。</p>
+{% endif %}
+<footer class="rfoot">
+<span><b>MxScope</b> · CosMx 空间转录组智能全流程分析平台</span>
+<span class="sp"></span>
+<span>© {{ year }} MxScope · 保留所有权利</span>
+<span>{{ run_id }} rev{{ revision }} · 生成于 {{ generated_at }}</span>
+</footer>
+</main>
+<button class="totop" id="totop" type="button" aria-label="返回顶部" title="返回顶部">
+<svg viewBox="0 0 24 24"><path d="M12 19V6M6 12l6-6 6 6"/></svg>
+</button>
+<script>
+(function () {
+  var side = document.getElementById('tocside');
+  var top = document.getElementById('totop');
+  if (!side) return;
+  var links = [].slice.call(side.querySelectorAll('a[href^="#"]'));
+  var heads = links.map(function (a) {
+    return document.getElementById(a.getAttribute('href').slice(1));
+  });
+  // 高亮当前章节：取「已经滚过去的最后一个标题」，比 IntersectionObserver
+  // 在长表格/大图之间切换时更稳，不会出现「高亮已经跳了两节」的情况。
+  function sync() {
+    var y = window.pageYOffset + 130, cur = '';
+    for (var i = 0; i < heads.length; i++) {
+      if (heads[i] && heads[i].getBoundingClientRect().top + window.pageYOffset <= y) {
+        cur = heads[i].id;
+      }
+    }
+    links.forEach(function (a) {
+      a.classList.toggle('on', a.getAttribute('href') === '#' + cur);
+    });
+    if (top) top.classList.toggle('show', window.pageYOffset > 420);
+  }
+  window.addEventListener('scroll', sync, { passive: true });
+  window.addEventListener('resize', sync);
+  sync();
+  if (top) top.addEventListener('click', function () {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+})();
+</script>
+</body>
+</html>

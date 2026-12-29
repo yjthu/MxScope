@@ -1,0 +1,21 @@
+{
+  "_note": "初步基线，来自当前项目已分析的真实样本；每个平台样本数过少，数值仅供相对异常筛查，不能作为统计阈值。",
+  "kidney_cosmos": {
+    "n_samples": 2,
+    "neg_frac": 0.3125,
+    "area_frac": 0.056,
+    "amb_frac": 0.031
+  },
+  "mouse_colon_cosmos": {
+    "n_samples": 2,
+    "neg_frac": 0.0375,
+    "area_frac": 0.118,
+    "amb_frac": 0.102
+  },
+  "gastric_cosmos": {
+    "n_samples": 1,
+    "neg_frac": 0.0,
+    "area_frac": 0.043,
+    "amb_frac": 0.0
+  }
+}

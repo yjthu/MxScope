@@ -1,0 +1,5 @@
+# 约束：GPU 驱动 535.309.01（CUDA 12.2），torch 必须 cu121 构建且 <=2.5.x
+torch==2.5.1
+torchvision==0.20.1
+# setuptools>=81 移除 pkg_resources，xarray_schema 仍依赖
+setuptools<81

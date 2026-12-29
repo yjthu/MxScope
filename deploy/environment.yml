@@ -1,0 +1,39 @@
+name: cosmx-agent
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.11
+  - pip>=24
+  - numpy
+  - pandas
+  - scipy
+  - scikit-learn
+  - h5py
+  - zarr
+  - dask
+  - pyarrow
+  - jupyterlab
+  - ipykernel
+  - nbconvert
+  - graphviz
+  - pip:
+      - spatialdata
+      - spatialdata-io
+      - spatialdata-plot
+      - anndata
+      - scanpy
+      - squidpy
+      - scvi-tools
+      - cellpose
+      - celltypist
+      - harmonypy
+      - liana
+      - leidenalg
+      - igraph
+      - pydantic>=2
+      - typer
+      - rich
+      - papermill
+      - python-dotenv
+      # torch 与 CUDA 版本需按节点驱动单独安装，见 bootstrap_remote.sh 末尾提示

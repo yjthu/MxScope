@@ -1,0 +1,24 @@
+# 核心分析栈（必须成功）
+numpy
+pandas
+scipy
+scikit-learn
+h5py
+zarr
+pyarrow
+dask[array]
+matplotlib
+seaborn
+anndata
+scanpy
+spatialdata
+spatialdata-io
+spatialdata-plot
+squidpy
+scvi-tools
+leidenalg
+igraph
+pydantic>=2
+typer
+rich
+ipykernel

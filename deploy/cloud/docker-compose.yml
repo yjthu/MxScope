@@ -1,0 +1,73 @@
+# MxScope 云端部署：一个 compose 文件同时覆盖两种形态
+#
+#   公网演示：SITE_ADDRESS 填域名（自动 HTTPS），READONLY=1，不启 worker
+#   内网共享：SITE_ADDRESS=:80，READONLY=0，加 --profile internal 起 worker
+#
+# 用法见 README.md。数据与任务库都在命名卷里，容器重建不丢。
+name: mxscope
+
+services:
+  api:
+    build:
+      context: ../..
+      dockerfile: deploy/cloud/Dockerfile
+    image: mxscope:latest
+    restart: unless-stopped
+    environment:
+      COSMX_CONFIG_PROFILE: linux
+      # 口令门禁：user:pass；留空则不设（仅限纯内网）
+      COSMX_BASIC_AUTH: ${BASIC_AUTH:-}
+      # 1 = 只读演示（挡住所有提交/删除），0 = 允许正常使用
+      COSMX_READONLY: ${READONLY:-1}
+      COSMX_STATE_DIR: /app/platform/runs
+      HDF5_USE_FILE_LOCKING: "FALSE"
+    volumes:
+      # 首次会从镜像复制一份默认配置（base/param_schema/sources 等），之后持久化
+      - config:/app/platform/config
+      # 任务库 + 产物 + 报告
+      - runs:/app/platform/runs
+      # 演示数据只读挂载；换成自己的数据目录时改 DATA_DIR
+      - ${DATA_DIR:-../../data_local}:/app/data:ro
+      # 演示快照（已算好的任务/报告/模块结果）：首次启动由 entrypoint 拷进 runs 卷
+      - ${SNAPSHOT_DIR:-./demo-snapshot}:/app/demo-snapshot:ro
+    expose:
+      - "8765"
+
+  # 需要真跑分析时启用：docker compose --profile internal up -d
+  worker:
+    profiles: ["internal"]
+    image: mxscope:latest
+    restart: unless-stopped
+    environment:
+      COSMX_CONFIG_PROFILE: linux
+      COSMX_STATE_DIR: /app/platform/runs
+      HDF5_USE_FILE_LOCKING: "FALSE"
+    volumes:
+      - config:/app/platform/config
+      - runs:/app/platform/runs
+      - ${DATA_DIR:-../../data_local}:/app/data:ro
+      - ${SNAPSHOT_DIR:-./demo-snapshot}:/app/demo-snapshot:ro
+    entrypoint: ["/usr/local/bin/mxscope-entrypoint.sh"]
+    command: ["python", "-m", "cosmx_platform.workers.worker"]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      # 内网：:80      公网：demo.example.com（自动 HTTPS）
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+
+volumes:
+  config:
+  runs:
+  caddy_data:
+  caddy_config:

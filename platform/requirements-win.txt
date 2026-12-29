@@ -1,0 +1,33 @@
+# Windows 本地模式：分析/绘图依赖（python win\launcher.py install-analysis 会读这个文件）
+#
+# Python 版本建议 3.12（3.11 亦可）。3.13 上 numba/leidenalg 的 wheel 有时滞后，
+# 装不上时先换成 3.12 再重建环境。
+#
+# 这套依赖覆盖：读取 h5ad → 质控 → 聚类 → 注释 → 稳定性网格 → 出图。
+numpy>=1.26,<3
+pandas>=2.2
+scipy>=1.13
+scikit-learn>=1.5
+scikit-image>=0.24
+matplotlib>=3.8
+pillow>=10.4
+pyyaml>=6.0
+tifffile>=2024.5.10
+# CosMx 的 RawMorphologyImages 多为 LZW 压缩 TIF，tifffile 读它必须靠 imagecodecs
+imagecodecs>=2024.1
+# 分割可视化要画轮廓/着色（img_seg_view），headless 版就够，不用 GUI 依赖
+opencv-python-headless>=4.10
+h5py>=3.11
+anndata>=0.10
+scanpy>=1.10
+umap-learn>=0.5.6
+leidenalg>=0.10
+igraph>=0.11
+celltypist>=1.6
+# harmonypy 0.0.10+ 带 C++ 扩展，Windows 上没有预编译 wheel，
+# pip 会去调 MSVC 编译并失败（harmony.cpp 一堆 error C2660/C2146）。
+# 0.0.9 是纯 NumPy 实现，慢一点但装得上；整合阶段够用。
+harmonypy==0.0.9
+
+# ---- 可选：只有「自己重跑分割」（segmentation.mode = rerun/verify）才需要 ----
+# cellpose>=3.0
